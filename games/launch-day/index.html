@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Launch Day | A 45-second game by Roy Huang</title>
+  <meta name="description" content="Your game just went live. Reply, escalate or dismiss each message, and keep players happy until 5:00 PM.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #cfc1a5;
+      --raised: #d9ccb2;
+      --card: #f4ead6;
+      --text: #1c1a18;
+      --muted: #4b4742;
+      --line: rgba(28, 26, 24, 0.32);
+      --accent: #5b3d24;
+      --red: #8e1a17;
+      --dark: #3b2716;
+      --cream: #f4ead6;
+      --gold: #d8b26a;
+      --green: #3f5a2a;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; margin: 0; }
+    body { background: var(--page); color: var(--text); font: 1rem/1.4 "Instrument Sans", Arial, sans-serif; display: grid; place-items: center; }
+    h1, h2 { margin: 0; font-family: "Bricolage Grotesque", Arial, sans-serif; line-height: 1.1; text-wrap: balance; }
+    p { margin: 0; }
+    button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+    a { color: var(--accent); }
+    :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+    /* PHONE */
+    .phone { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 27rem; height: 100dvh; background: var(--raised); overflow: hidden; }
+    @media (min-width: 30rem) and (min-height: 40rem) {
+      .phone { height: min(48rem, calc(100dvh - 2rem)); border: 10px solid var(--dark); border-radius: 2rem; }
+    }
+
+    /* STATUS */
+    .top { padding: 0.75rem 1rem; background: var(--dark); color: var(--cream); }
+    .top :focus-visible { outline-color: var(--gold); }
+    .line { display: flex; justify-content: space-between; align-items: center; gap: 1rem; }
+    .clock, .players b { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .pause { min-height: 2.75rem; padding: 0 0.9rem; border: 1px solid var(--gold); border-radius: 0.5rem; background: none; }
+    .mood { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 0.6rem; margin-top: 0.5rem; font-size: 0.9375rem; }
+    .track { height: 0.75rem; border-radius: 1rem; background: rgba(244, 234, 214, 0.22); overflow: hidden; }
+    .fill { height: 100%; width: 60%; background: var(--gold); transition: width 0.3s; }
+    .low .fill { background: #e8796f; }
+
+    /* MESSAGES: three fixed slots, so nothing moves under your finger */
+    .feed { flex: 1; min-height: 0; display: grid; grid-template-rows: repeat(3, minmax(0, 1fr)); gap: 0.6rem; padding: 0.6rem; }
+    .slot { min-height: 0; border: 1px dashed var(--line); border-radius: 0.75rem; }
+    .slot:focus-visible { outline-color: var(--accent); }
+    .msg { position: relative; display: flex; flex-direction: column; height: 100%; padding: 0.6rem 0.75rem 0.75rem; border: 2px solid transparent; border-radius: 0.75rem; background: var(--card); overflow: auto; }
+    .slot.picked .msg { border-color: var(--accent); }
+    .msg.loud { background: #f3d3c4; }
+    .who { display: flex; justify-content: space-between; gap: 0.75rem; font-size: 0.875rem; font-weight: 600; }
+    .tag { color: var(--red); white-space: nowrap; }
+    .say { flex: 1; margin: 0.15rem 0 0.5rem; line-height: 1.3; }
+    .time { height: 0.3rem; margin-bottom: 0.5rem; border-radius: 1rem; background: var(--line); overflow: hidden; }
+    .time i { display: block; height: 100%; background: var(--accent); transform-origin: left; }
+    .loud .time i { background: var(--red); }
+    .acts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+    .acts button { min-height: 2.75rem; padding: 0 0.25rem; border: 1px solid var(--dark); border-radius: 0.5rem; background: var(--dark); color: var(--cream); font-weight: 600; }
+    .acts button:hover { background: var(--accent); }
+    .acts button:disabled { background: none; color: var(--muted); border-color: var(--line); cursor: not-allowed; }
+    .result { display: grid; align-content: center; height: 100%; padding: 0.75rem 1rem; border-radius: 0.75rem; color: var(--cream); background: var(--green); overflow: auto; }
+    .result.bad { background: var(--red); }
+    .result b { display: block; font-size: 1.0625rem; }
+
+    /* DEVS */
+    .devs { padding: 0.65rem 1rem 0.8rem; border-top: 1px solid var(--line); font-size: 0.9375rem; min-height: 3.6rem; }
+    .devs b { font-weight: 600; }
+    .keys { display: none; color: var(--muted); font-size: 0.875rem; }
+    @media (hover: hover) and (pointer: fine) { .keys { display: block; } }
+
+    /* START, PAUSE, REPORT */
+    .sheet { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem; background: var(--raised); overflow: auto; }
+    .sheet > :first-child { margin-top: auto; }
+    .sheet > :last-child { margin-bottom: auto; }
+    .sheet h1, .sheet h2 { font-size: 2.5rem; letter-spacing: -0.02em; }
+    .sheet h2:focus { outline: none; }
+    .rules { display: grid; gap: 0.6rem; margin: 0; }
+    .rules div { display: grid; grid-template-columns: 5rem 1fr; gap: 0.75rem; }
+    .rules dt { font-weight: 600; color: var(--red); }
+    .rules dd { margin: 0; }
+    .go { min-height: 3.25rem; padding: 0 1.25rem; border: 0; border-radius: 0.6rem; background: var(--dark); color: var(--gold); font-size: 1.125rem; font-weight: 600; }
+    .go:hover { background: var(--accent); color: var(--cream); }
+    .slow { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; }
+    .slow input { width: 1.35rem; height: 1.35rem; accent-color: var(--accent); }
+    .small { color: var(--muted); font-size: 0.9375rem; }
+    .stats { display: grid; gap: 0.5rem; margin: 0; }
+    .stats div { display: flex; justify-content: space-between; gap: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); }
+    .stats dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+    /* BREAKING NEWS: the day stops while you read it */
+    .news { background: var(--dark); color: var(--cream); font-size: 1.25rem; }
+    .news h2 { color: var(--gold); }
+    .news .go { background: var(--gold); color: var(--text); }
+    .news :focus-visible { outline-color: var(--cream); }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .msg { animation: drop 0.25s cubic-bezier(.2,.8,.2,1); }
+      .shake { animation: shake 0.35s; }
+      @keyframes drop { from { transform: translateY(-0.75rem); opacity: 0; } }
+      @keyframes shake { 25% { transform: translateX(-6px); } 50% { transform: translateX(5px); } 75% { transform: translateX(-3px); } }
+    }
+    @media (prefers-reduced-motion: reduce) { .fill { transition: none; } }
+    @media (max-height: 40rem) {
+      .top { padding-block: 0.35rem; }
+      .mood { margin-top: 0.2rem; }
+      .feed { gap: 0.35rem; padding: 0.35rem; }
+      .msg { padding: 0.35rem 0.6rem 0.45rem; }
+      .say { margin: 0 0 0.25rem; font-size: 0.9375rem; line-height: 1.2; }
+      .time { margin-bottom: 0.3rem; }
+      .devs { min-height: 0; padding-block: 0.3rem 0.4rem; }
+      .keys { display: none; }
+    }
+  </style>
+</head>
+<body>
+  <main class="phone" id="phone">
+    <div class="top">
+      <div class="line">
+        <span class="clock" id="clock">9:00 AM</span>
+        <span class="players"><b id="players">1,200</b> playing</span>
+        <button class="pause" id="pause" type="button">Pause</button>
+      </div>
+      <div class="mood" id="moodRow">
+        <span>Mood</span>
+        <div class="track"><div class="fill" id="fill"></div></div>
+        <b id="mood">60</b>
+      </div>
+    </div>
+
+    <div class="feed" id="feed">
+      <section class="slot" tabindex="-1" aria-label="Message 1"></section>
+      <section class="slot" tabindex="-1" aria-label="Message 2"></section>
+      <section class="slot" tabindex="-1" aria-label="Message 3"></section>
+    </div>
+
+    <div class="devs">
+      <div id="devs"></div>
+      <div class="keys">Keys: up and down pick a message. 1 Reply, 2 Escalate, 3 Dismiss.</div>
+    </div>
+
+    <div class="sheet news" id="news" hidden>
+      <h2 tabindex="-1">4:00 PM: Bo goes live</h2>
+      <p id="newsText"></p>
+      <button class="go" id="onward" type="button" aria-describedby="newsText">Back to work</button>
+    </div>
+
+    <div class="sheet" id="start">
+      <h1>Launch Day</h1>
+      <p>Your game, <b>Gravy Knights</b>, just went live and you run its accounts. Keep players happy until 5:00 PM. Anything you leave alone gets louder.</p>
+      <dl class="rules">
+        <div><dt>Reply</dt><dd>to people who need an answer.</dd></div>
+        <div><dt>Escalate</dt><dd>real bugs to the devs. They fix one at a time.</dd></div>
+        <div><dt>Dismiss</dt><dd>trolls, scams, spam and spoilers.</dd></div>
+      </dl>
+      <button class="go" id="go" type="button">Start the day</button>
+      <label class="slow"><input type="checkbox" id="slow"> Relaxed pace (twice the time)</label>
+      <p class="small">About 45 seconds. The game, people and numbers are made up. <a href="../../index.html#projects">Back to portfolio</a></p>
+    </div>
+
+    <div class="sheet" id="paused" hidden>
+      <h2 tabindex="-1">Paused</h2>
+      <p>The internet can wait. Probably.</p>
+      <button class="go" id="resume" type="button">Keep going</button>
+      <p class="small"><a href="../../index.html#projects">Back to portfolio</a></p>
+    </div>
+
+    <div class="sheet" id="end" hidden>
+      <h2 id="rank" tabindex="-1"></h2>
+      <p id="story"></p>
+      <dl class="stats" id="stats"></dl>
+      <p id="lesson"></p>
+      <button class="go" id="again" type="button">Run it back</button>
+      <p class="small"><a href="../../index.html#projects">Back to portfolio</a></p>
+    </div>
+
+    <div class="sr" id="live" aria-live="polite"></div>
+  </main>
+
+  <script>
+    /* THE MESSAGES. best is the right call: r = Reply, d = Escalate, m = Dismiss. hot ones run out faster and matter more. */
+    const CARDS = [
+      { id: "love", who: "pixelpete", say: "I already love the gravy physics!", best: "r",
+        r: "You thank them. They tell four friends.", d: "The devs now have a compliment in the bug list.", m: "They noticed you didn't answer." },
+      { id: "boots", who: "LootGoblin99", say: "Two left boots. I can't walk.", best: "d",
+        r: "\"We hear you,\" you say. The boots do not.", d: "Sent, and you let them know. New boots soon.", m: "It becomes a meme. Not the good kind." },
+      { id: "salt", who: "xX_salt_Xx", say: "worst game ever. never played it", best: "m",
+        r: "You argued with a stranger for an hour.", d: "The devs can't patch a personality.", m: "You move on. So do they." },
+      { id: "typo", who: "GrammarGary", say: "Typo in a menu: \"Swrod.\"", best: "r",
+        r: "You thank Gary and put it on the list.", d: "The devs drop everything to fix one word.", m: "Gary brings a list of his own." },
+      { id: "key", who: "Bo, verified creator", say: "80,000 viewers. Key for my 4:00 show?", best: "r", hot: 1,
+        r: "Key sent. Bo goes live at 4:00.", d: "The devs send Bo a crash report.", m: "Bo finds another game to play." },
+      { id: "save", who: "Support inbox", say: "Saves are vanishing at level 3.", best: "d", hot: 1,
+        r: "You're very sorry. The saves are still gone.", d: "Good call. The devs start right away.", m: "Three players becomes three hundred." },
+      { id: "fake", who: "definitely_famous", say: "90 million followers here. send 50 keys", best: "m",
+        r: "All 50 keys are for sale an hour later.", d: "The devs count the followers. There are nine.", m: "Nice try, stranger." },
+      { id: "refund", who: "Dana", say: "My cat bought this. Refund?", best: "r",
+        r: "You explain how refunds work. The cat is grounded.", d: "The devs can't debug a cat.", m: "The cat leaves a one-star review." },
+      { id: "press", who: "Games reporter", say: "Quick quote? My story runs soon.", best: "r", hot: 1,
+        r: "One good quote, one good headline.", d: "A developer answers. In code.", m: "The story says you \"could not be reached.\"" },
+      { id: "server", who: "Status bot", say: "Servers at 98%. Long login line.", best: "d", hot: 1,
+        r: "You post \"We know!\" The line gets longer.", d: "Good call. More servers are on the way.", m: "The servers go down. So does the mood." },
+      { id: "meme", who: "Trend alert", say: "A fan's gravy meme is blowing up.", best: "r",
+        r: "You join the joke and it takes off.", d: "The devs try to explain the joke.", m: "The moment passes without you." },
+      { id: "art", who: "inkblot_ivy", say: "I drew your knight as a potato!", best: "r",
+        r: "You ask to share it. Everyone loves Potato Knight.", d: "The devs start modeling a potato.", m: "Ivy quietly takes it down." },
+      { id: "rival", who: "Rival studio intern", say: "our game has better soup lol", best: "m",
+        r: "Now it's a feud. The internet brings snacks.", d: "The devs start work on angrier soup.", m: "You let the soup speak for itself." },
+      { id: "phone", who: "commuter_cal", say: "Is this coming to phones?", best: "r",
+        r: "\"No plans yet.\" Honest, and that's fine.", d: "The devs start a phone version. Right now.", m: "Forty people ask the same thing." },
+      { id: "dupe", who: "speedrun_sal", say: "Free gold: drop soup, jump, repeat.", best: "d",
+        r: "\"Haha nice,\" you tell 10,000 new millionaires.", d: "Sent. Sal will call this the good old days.", m: "The whole economy now runs on soup." },
+      { id: "pizza", who: "hungry_hank", say: "WHERE IS MY PIZZA", best: "m",
+        r: "You are now responsible for a pizza.", d: "The devs ask if there's any extra.", m: "Wrong account. You let it go." },
+      { id: "color", who: "Marcus", say: "I'm colorblind. The potions all look the same.", best: "d",
+        r: "Kind words. Same potions.", d: "Sent. Labels will help a lot of players.", m: "Marcus stops playing. Others do too." },
+      { id: "chain", who: "lucky_star_777", say: "send this to 10 players or be cursed", best: "m",
+        r: "You are now part of the curse.", d: "The devs find no curse in the code.", m: "No curse detected." },
+      { id: "boss", who: "Your boss", say: "How's it going?? Numbers??", best: "r",
+        r: "\"Going well, full update at 5.\" Boss relaxes.", d: "Your boss joins the dev chat. Work stops.", m: "Your boss is typing. And typing." },
+      { id: "french", who: "Camille", say: "The French version won't start.", best: "d",
+        r: "\"Désolé!\" It still won't start.", d: "Sent. French players will be in soon.", m: "France plays something else." },
+      { id: "dog", who: "goodboy_fan", say: "Can we pet the dog yet?", best: "r",
+        r: "It's on the wish list. The dog is pleased.", d: "The devs stop everything to pet a dog.", m: "You ignored a dog question. Bold." },
+      { id: "spoil", who: "spoiler_sam", say: "the king was the soup all along", best: "m",
+        r: "You just confirmed the ending to everyone.", d: "The devs are upset. Sam is right.", m: "You hide it before it spreads." },
+      { id: "nine", who: "Honest review", say: "9/10. Soup needs salt.", best: "r",
+        r: "You thank them. The kitchen takes notes.", d: "The devs add salt. Nobody asked for this much.", m: "A lovely review sits there, unloved." },
+      { id: "spam", who: "SwordDeals4U", say: "HOT DEALS on swords near you", best: "m",
+        r: "You are now subscribed to sword deals.", d: "The devs buy a sword.", m: "Gone. Your inbox feels lighter." }
+    ];
+
+    const DAY = 45;          /* seconds in a day at normal pace */
+    const DEV_TIME = 4;      /* seconds the devs need per fix */
+    const STREAM_AT = DAY * 7 / 8;   /* 4:00 PM, when Bo goes live */
+    const NAMES = { r: "Reply", d: "Escalate", m: "Dismiss" };
+
+    const $ = id => document.getElementById(id);
+    const slots = [...document.querySelectorAll(".slot")];
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let g = null, last = 0, pace = 1;
+
+    const shuffle = list => {
+      const a = [...list];
+      for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+      return a;
+    };
+    const card = id => CARDS.find(c => c.id === id);
+
+    function newGame() {
+      /* The first six arrive in a set order: three to learn on, then two emergencies for one dev team */
+      const first = ["love", "boots", "salt", "key", "save", "server"];
+      const rest = shuffle(CARDS.filter(c => !first.includes(c.id)));
+      g = { t: 0, mood: 60, players: 1200, queue: [...first.map(card), ...rest], next: 0.4, on: [null, null, null], picked: 0,
+            dev: null, bo: false, saved: false, streamed: false, good: 0, bad: 0, seen: 0, blown: 0, worst: null, over: false, paused: false };
+      slots.forEach(s => s.replaceChildren());
+      $("news").hidden = true;
+      last = performance.now();
+      draw();
+    }
+
+    function change(n) {
+      g.mood = Math.max(0, Math.min(100, g.mood + n));
+      if (n < 0) g.players = Math.max(0, g.players + n * 30);   /* people leave when things go wrong */
+      if (n <= -8 && !calm) { const p = $("feed"); p.classList.remove("shake"); void p.offsetWidth; p.classList.add("shake"); }
+    }
+
+    function show(i) {
+      const c = g.queue.shift();
+      const life = c.hot ? 6.5 : 8;
+      g.seen++;
+      const box = document.createElement("div");
+      box.className = "msg";
+      const who = document.createElement("div"); who.className = "who";
+      const name = document.createElement("span"); name.textContent = c.who;
+      const tag = document.createElement("span"); tag.className = "tag"; tag.textContent = c.hot ? "Urgent" : "";
+      who.append(name, tag);
+      const say = document.createElement("p"); say.className = "say"; say.textContent = c.say;
+      const time = document.createElement("div"); time.className = "time"; time.append(document.createElement("i"));
+      const acts = document.createElement("div"); acts.className = "acts";
+      ["r", "d", "m"].forEach(k => {
+        const b = document.createElement("button");
+        b.type = "button"; b.textContent = NAMES[k]; b.dataset.k = k;
+        b.setAttribute("aria-label", `${NAMES[k]}: ${c.who}`);
+        b.addEventListener("click", () => act(i, k));
+        acts.append(b);
+      });
+      box.append(who, say, time, acts);
+      g.on[i] = { c, life, left: life, loud: false, box, tag, bar: time.firstChild };
+      slots[i].replaceChildren(box);
+      $("live").textContent = `${c.hot ? "Urgent. " : ""}${c.who}: ${c.say}`;
+      if (!g.on[g.picked] || g.on[g.picked].done) g.picked = i;
+    }
+
+    function finish(i, good, title, text) {
+      const had = slots[i].contains(document.activeElement);
+      const r = document.createElement("div"); r.className = "result" + (good ? "" : " bad");
+      const p = document.createElement("p"), b = document.createElement("b");
+      b.textContent = title; p.append(b, text); r.append(p);
+      slots[i].replaceChildren(r);
+      g.on[i] = { done: true, left: 1.2 };
+      $("live").textContent = `${title} ${text}`;
+      if (had) slots[i].focus({ preventScroll: true });
+      const n = g.on.findIndex(m => m && !m.done);
+      if (g.picked === i && n >= 0) g.picked = n;
+    }
+
+    function remember(c, why, cost) { if (!g.worst || cost > g.worst.cost) g.worst = { c, why, cost }; }
+
+    function act(i, k) {
+      const m = g && g.on[i];
+      if (!m || m.done || g.over || g.paused) return;
+      if (k === "d" && g.dev) return;
+      const { c } = m, good = k === c.best;
+      if (k === "d") g.dev = { c, left: DEV_TIME, real: good };
+      if (good) {
+        g.good++;
+        if (k !== "d") change(c.hot ? 7 : 4);   /* fixes pay off when they are finished */
+        if (c.id === "key") g.bo = true;
+      } else {
+        const cost = c.hot ? 10 : 6;
+        g.bad++; change(-cost); remember(c, "call", cost);
+      }
+      finish(i, good, good ? "Good call." : "Oh no.", c[k]);
+      draw();
+    }
+
+    function blow(i) {
+      const { c } = g.on[i], cost = c.best === "m" ? 3 : c.hot ? 14 : 9;
+      g.blown++; change(-cost); remember(c, "late", cost);
+      finish(i, false, "Too late.", c.best === "m" ? "It distracted everyone all day." : c.m);
+    }
+
+    function stream() {
+      let text;
+      if (g.bo && g.saved) { g.streamed = "Huge"; text = "80,000 people watch the gravy scene. Everyone wants in."; change(12); g.players += 4000; }
+      else if (g.bo) { g.streamed = "Disaster"; text = "Bo's save vanishes at level 3, in front of 80,000 people."; change(-18); remember(card("save"), "bo", 18); }
+      else { g.streamed = "Missed"; text = "Bo is playing your rival's soup game instead."; change(-5); }
+      $("newsText").textContent = text;
+      if (g.mood > 0) hold("news", true);
+    }
+
+    function tick(dt) {
+      if (!g.queue.length && g.on.every(m => !m)) dt *= 5;   /* everything handled: skip ahead */
+      g.t += dt;
+      g.mood = Math.max(0, g.mood - dt * 0.7);   /* attention fades, so good calls keep mattering */
+      g.players += dt * 120 * Math.pow(g.mood / 60, 1.6);
+      g.on.forEach((m, i) => {
+        if (!m) return;
+        m.left -= dt;
+        if (m.done) { if (m.left <= 0) { g.on[i] = null; slots[i].replaceChildren(); } return; }
+        if (m.left <= 0) {
+          if (m.loud) return blow(i);
+          m.loud = true; m.life = m.left = 4; change(-2);
+          m.box.classList.add("loud"); m.tag.textContent = "Getting louder";
+          $("live").textContent = `Getting louder: ${m.c.who}`;
+        }
+      });
+      if (g.dev && (g.dev.left -= dt) <= 0) {
+        if (g.dev.real) { change(g.dev.c.hot ? 9 : 5); if (g.dev.c.id === "save") g.saved = true; $("live").textContent = "The devs finished a fix."; }
+        g.dev = null;
+      }
+      if (!g.streamed && g.t >= STREAM_AT) stream();
+      g.next -= dt;
+      if (g.on.every(m => !m || m.done)) g.next = Math.min(g.next, 0.25);   /* no waiting around when you're caught up */
+      if (g.next <= 0 && g.queue.length && g.t < DAY - 3) {
+        const free = g.on.findIndex(m => !m);
+        if (free >= 0) { show(free); g.next = g.seen === 1 ? 0.3 : gap(); }
+      }
+      if (g.mood <= 0 || g.t >= DAY) end();
+    }
+
+    /* Messages speed up through the day. The two emergencies come almost together. */
+    const gap = () => g.seen === 5 ? 0.7 : Math.max(1.4, 2.2 - g.t * 0.02);
+
+    function draw() {
+      const mins = 540 + Math.min(1, g.t / DAY) * 480, h = Math.floor(mins / 60), m = Math.floor(mins % 60 / 5) * 5;
+      $("clock").textContent = `${(h + 11) % 12 + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
+      $("players").textContent = Math.round(g.players).toLocaleString("en-US");
+      $("mood").textContent = Math.round(g.mood);
+      $("fill").style.width = g.mood + "%";
+      $("moodRow").classList.toggle("low", g.mood < 30);
+      const d = $("devs"), text = g.dev ? `busy for ${Math.ceil(g.dev.left / pace)}s (${g.dev.c.who})` : "free";
+      if (d.dataset.t !== text) { d.dataset.t = text; const b = document.createElement("b"); b.textContent = "Devs: "; d.replaceChildren(b, text); }
+      g.on.forEach((m, i) => {
+        slots[i].classList.toggle("picked", i === g.picked && !!m && !m.done);
+        if (!m || m.done) return;
+        m.bar.style.transform = `scaleX(${Math.max(0, m.left / m.life)})`;
+        m.box.querySelector('[data-k="d"]').disabled = !!g.dev;
+      });
+    }
+
+    function end() {
+      g.over = true;
+      const calls = g.good + g.bad + g.blown;   /* messages still open at 5:00 don't count */
+      const share = g.good / Math.max(1, calls), dead = g.mood <= 0;
+      const [rank, story] =
+        dead ? ["Review Bombed", "The mood hit zero and you turned off your phone. Even the soup is upset."] :
+        share >= 0.85 && g.mood >= 75 && g.streamed === "Huge" ? ["Launch Legend", "Calm replies, real fixes, zero arguments with strangers. Take tomorrow off."] :
+        share >= 0.65 ? ["Steady Hands", "A few bruises, but players trust you. That's a good launch."] :
+        share >= 0.4 ? ["Controlled Chaos", "It went out the door and only some of it was on fire."] :
+        ["Learning Experience", "Tomorrow there will be a meeting about today."];
+      const score = Math.round(g.players);
+      let best = 0;
+      try { best = +localStorage.getItem("launchDayBest") || 0; localStorage.setItem("launchDayBest", Math.max(best, score)); } catch (e) {}
+      $("rank").textContent = rank; $("story").textContent = story;
+      const rows = [["Good calls", `${g.good} of ${calls}`], ["Left too long", g.blown], ["Bo's 4:00 PM show", g.streamed || "Never happened"], ["Final mood", Math.round(g.mood)], ["Players", Math.round(g.players).toLocaleString("en-US")]];
+      if (best) rows.push([score > best ? "New best! Old best" : "Your best", best.toLocaleString("en-US")]);
+      $("stats").replaceChildren(...rows.map(([k, v]) => {
+        const r = document.createElement("div"), a = document.createElement("dt"), b = document.createElement("dd");
+        a.textContent = k; b.textContent = v; r.append(a, b); return r;
+      }));
+      const w = g.worst;
+      $("lesson").textContent = !w ? "Not one mistake. Suspicious, but impressive." :
+        w.why === "bo" ? "What hurt most: the vanishing saves. A serious bug doesn't stay small, so it goes to the devs first." :
+        w.why === "late" ? `What hurt most: leaving ${w.c.who} waiting. The right call was ${NAMES[w.c.best]}.` :
+        `What hurt most: ${w.c.who}. The right call was ${NAMES[w.c.best]}.`;
+      cover(true); $("end").hidden = false; $("rank").focus({ preventScroll: true });
+    }
+
+    /* Nothing behind an open sheet can be reached by keyboard or screen reader */
+    const cover = on => document.querySelectorAll(".top, .feed, .devs").forEach(el => { el.inert = on; });
+
+    /* Stops the day while a sheet (pause or news) is open */
+    function hold(id, on) {
+      if (!g || g.over || !!g.paused === on || (!on && g.paused !== id)) return;
+      g.paused = on ? id : false; $(id).hidden = !on; cover(on); last = performance.now();
+      if (on) (id === "news" ? $("onward") : $(id).querySelector("h2")).focus(); else slots[g.picked].focus({ preventScroll: true });
+    }
+    const pause = on => hold("paused", on);
+
+    function begin() {
+      pace = $("slow").checked ? 0.5 : 1;
+      $("start").hidden = true; $("end").hidden = true; cover(false);
+      newGame(); slots[0].focus({ preventScroll: true });
+    }
+
+    function loop(now) {
+      if (g && !g.over && !g.paused) {
+        tick(Math.min(0.1, (now - last) / 1000) * pace);
+        draw();
+      }
+      last = now;
+      requestAnimationFrame(loop);
+    }
+    requestAnimationFrame(loop);
+
+    $("go").addEventListener("click", begin);
+    $("again").addEventListener("click", begin);
+    $("pause").addEventListener("click", () => pause(true));
+    $("resume").addEventListener("click", () => pause(false));
+    $("onward").addEventListener("click", () => hold("news", false));
+    /* Tabbing into a message also selects it, so Enter and the number keys always agree */
+    $("feed").addEventListener("focusin", e => { if (g) g.picked = slots.indexOf(e.target.closest(".slot")); });
+    cover(true);
+    document.addEventListener("visibilitychange", () => { if (document.hidden) pause(true); });
+    addEventListener("keydown", e => {
+      if (!g || g.over || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === "Escape" || e.key.toLowerCase() === "p") { e.preventDefault(); return g.paused ? hold(g.paused, false) : pause(true); }
+      if (g.paused) return;
+      const k = { 1: "r", 2: "d", 3: "m" }[e.key];
+      if (k) return act(g.picked, k);
+      const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      if (!step) return;
+      e.preventDefault();
+      for (let n = 1; n <= 3; n++) {
+        const i = (g.picked + step * n + 9) % 3;
+        if (g.on[i] && !g.on[i].done) { g.picked = i; slots[i].focus({ preventScroll: true }); break; }
+      }
+      draw();
+    });
+  </script>
+</body>
+</html>
