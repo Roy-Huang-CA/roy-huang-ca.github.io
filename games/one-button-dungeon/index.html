@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>One Button Dungeon | A one-minute game by Roy Huang</title>
+  <meta name="description" content="Seven rooms, one button. The button does something different every time.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #cfc1a5;
+      --raised: #d9ccb2;
+      --card: #f4ead6;
+      --text: #1c1a18;
+      --muted: #4b4742;
+      --line: rgba(28, 26, 24, 0.32);
+      --accent: #5b3d24;
+      --red: #8e1a17;
+      --deep: #5c0f0d;
+      --dark: #3b2716;
+      --cream: #f4ead6;
+      --gold: #d8b26a;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; margin: 0; }
+    body { display: grid; place-items: center; background: var(--page); color: var(--text); font: 1rem/1.4 "Instrument Sans", Arial, sans-serif; }
+    h1, h2 { margin: 0; font: 700 2.6rem/1.05 "Bricolage Grotesque", Arial, sans-serif; letter-spacing: -0.02em; text-wrap: balance; }
+    p { margin: 0; }
+    button { font: inherit; color: inherit; cursor: pointer; }
+    a { color: var(--accent); }
+    :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+
+    .game { display: flex; flex-direction: column; width: 100%; max-width: 27rem; height: 100dvh; overflow: hidden; background: var(--raised); }
+    @media (min-width: 30rem) and (min-height: 40rem) {
+      .game { height: min(46rem, calc(100dvh - 2rem)); border: 10px solid var(--dark); border-radius: 1.25rem; }
+    }
+
+    /* Everything above the button. The sheets cover this part only, so the button never moves. */
+    .top { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+    .bar { display: flex; justify-content: space-between; padding: 0.6rem 1rem; background: var(--dark); color: var(--cream); font-weight: 600; }
+    .hearts { color: #f08a80; letter-spacing: 0.15em; }
+    .view { position: relative; flex: 1; min-height: 0; background: #2a1b0f; }
+    canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+    .banner { position: absolute; left: 0; right: 0; top: 22%; color: var(--cream); text-align: center; font: 700 clamp(2.5rem, 15vw, 4rem)/1 "Bricolage Grotesque", Arial, sans-serif; -webkit-text-stroke: 8px #2a1b0f; paint-order: stroke fill; pointer-events: none; }
+    .say { min-height: 4.4rem; padding: 0.6rem 1rem; background: var(--card); border-top: 1px solid var(--line); }
+    .say p:first-child { font-weight: 600; }
+
+    /* THE BUTTON */
+    .pad { padding: 0.75rem; }
+    #one { display: block; width: 100%; height: 9.5rem; padding: 0 0.5rem; border: 0; border-radius: 1.25rem; background: var(--red); color: var(--cream); box-shadow: inset 0 -0.7rem 0 var(--deep); font: 700 2.5rem/1 "Bricolage Grotesque", Arial, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+    #one span { display: block; transform: translateY(-0.35rem); }
+    #one.down { box-shadow: inset 0 0.35rem 0 var(--deep); }
+    #one.down span { transform: translateY(0.2rem); }
+
+    /* SHEETS */
+    .sheet { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: 0.9rem; padding: 1.25rem 1.5rem; background: var(--raised); overflow: auto; }
+    .sheet > :first-child { margin-top: auto; }
+    .sheet > :last-child { margin-bottom: auto; }
+    .opt { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; }
+    .opt input { flex: none; width: 1.35rem; height: 1.35rem; accent-color: var(--accent); }
+    .small { color: var(--muted); font-size: 0.9375rem; }
+    .stats { display: grid; gap: 0.4rem; margin: 0; }
+    .stats div { display: flex; justify-content: space-between; padding-bottom: 0.4rem; border-bottom: 1px solid var(--line); }
+    .stats dd { margin: 0; font-weight: 600; }
+    .loot { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.75rem; }
+    #second { width: 3.5rem; height: 3.5rem; border: 0; border-radius: 50%; background: var(--gold); box-shadow: inset 0 -0.4rem 0 #9c7a38; }
+    #second:active { box-shadow: inset 0 0.25rem 0 #9c7a38; }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .tempt { animation: tempt 0.5s ease-in-out infinite; }
+      .banner { animation: drop 0.25s ease-out; }
+      @keyframes tempt { 25% { transform: rotate(-1.2deg) scale(1.01); } 75% { transform: rotate(1.2deg) scale(1.02); } }
+      @keyframes drop { from { transform: translateY(-1rem) scale(1.2); opacity: 0; } }
+    }
+    @media (max-height: 38rem) {
+      h1, h2 { font-size: 2rem; }
+      .bar { padding-block: 0.35rem; }
+      .say { min-height: 3.7rem; padding-block: 0.35rem; }
+      .sheet { gap: 0.6rem; padding-block: 0.9rem; }
+      #one { height: 8rem; }
+    }
+    @media (max-height: 27rem) { #one { height: 5rem; font-size: 2rem; } .pad { padding: 0.5rem; } }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <div class="top">
+      <div class="bar" data-behind><span id="where">Room 1 of 7</span><span class="hearts" id="hearts" role="img"></span></div>
+      <div class="view" data-behind>
+        <canvas id="art" role="img" aria-label="A small knight in a dungeon"></canvas>
+        <div class="banner" id="banner" aria-hidden="true" hidden></div>
+      </div>
+      <div class="say" aria-live="polite"><p id="line"></p><p id="hint"></p></div>
+
+      <div class="sheet" id="start">
+        <h1>One Button Dungeon</h1>
+        <p>Seven rooms. One button. It does something different in every room, so read it before you press it.</p>
+        <div id="options">
+          <label class="opt"><input type="checkbox" id="easy"> Relaxed (slower, and hearts never run out)</label>
+          <label class="opt"><input type="checkbox" id="sound"> Sound</label>
+        </div>
+        <p class="small">Takes under a minute. Tap, or use Space. <a href="../../index.html#projects">Back to portfolio</a></p>
+      </div>
+
+      <div class="sheet" id="end" hidden>
+        <h2 id="rank"></h2>
+        <p id="story"></p>
+        <div class="loot" id="loot">
+          <button type="button" id="second" aria-label="The second button"></button>
+          <p id="nothing" aria-live="polite"></p>
+        </div>
+        <dl class="stats" id="stats"></dl>
+        <p class="small"><a href="../../index.html#projects">Back to portfolio</a></p>
+      </div>
+    </div>
+    <div class="pad"><button type="button" id="one"><span id="verb">ENTER</span></button></div>
+  </main>
+
+  <script>
+    const $ = id => document.getElementById(id);
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const rand = (a, b) => a + Math.random() * (b - a);
+    const FLOOR = 180, CEIL = 60;
+
+    /* THE ROOMS. Each one has make() for a fresh start, step() for the rules and draw() for the picture.
+       step() gets the time passed in seconds and the button, and answers "win", "lose" or nothing yet. */
+    const lose = (s, why) => { s.why = why; return "lose"; };
+    const ROOMS = [
+      {
+        id: "jump", verb: "JUMP", name: "The floor is mostly spikes.", hint: "Tap to jump.",
+        make() {
+          const spikes = [170]; while (spikes.length < 4) spikes.push(spikes.at(-1) + rand(98, 130));
+          return { x: 0, y: 0, v: 0, want: 0, spikes, door: spikes.at(-1) + 90 };
+        },
+        step(s, dt, b) {
+          s.x += 105 * dt; s.want = b.pressed ? 0.12 : s.want - dt;   /* a slightly early tap still counts */
+          if (s.want > 0 && s.y === 0) { s.v = -250; s.want = 0; beep(420); }
+          if (s.v || s.y) { s.v += 800 * dt; s.y += s.v * dt; if (s.y >= 0) s.y = s.v = 0; }
+          if (s.spikes.some(p => Math.abs(p - s.x) < 13 && s.y > -13)) return lose(s, "Pointy. Very pointy.");
+          if (s.x >= s.door) return "win";
+        },
+        draw(s) {
+          const cam = s.x - 80; floor(); c.save(); c.translate(-cam, 0);
+          s.spikes.forEach(p => spike(p, FLOOR, 16, 18)); door(s.door + 10);
+          c.restore(); hero(80, FLOOR + s.y, { walk: s.y ? 0 : s.x });
+        }
+      },
+      {
+        id: "flip", verb: "FLIP", name: "Gravity is optional.", hint: "Tap to fall the other way.",
+        make() {
+          const spikes = [{ x: 150, top: false }];
+          while (spikes.length < 5) {
+            const n = spikes.length, same = n > 1 && spikes[n - 1].top === spikes[n - 2].top;
+            spikes.push({ x: spikes[n - 1].x + rand(88, 115), top: same || Math.random() < 0.7 ? !spikes[n - 1].top : spikes[n - 1].top });
+          }
+          return { x: 0, top: false, p: 0, want: 0, spikes, door: spikes.at(-1).x + 85 };
+        },
+        step(s, dt, b) {
+          s.x += 122 * dt; s.want = b.pressed ? 0.12 : s.want - dt;
+          if (s.want > 0 && s.p === (s.top ? 1 : 0)) { s.top = !s.top; s.want = 0; beep(s.top ? 520 : 300); }
+          s.p = Math.max(0, Math.min(1, s.p + (s.top ? 1 : -1) * 3.8 * dt));   /* 0 is the floor, 1 is the ceiling */
+          if (s.spikes.some(k => Math.abs(k.x - s.x) < 16 && (k.top ? 1 - s.p : s.p) < 0.2)) return lose(s, "Wrong way up.");
+          if (s.x >= s.door) return "win";
+        },
+        draw(s) {
+          floor(); ceiling(); c.save(); c.translate(80 - s.x, 0);
+          s.spikes.forEach(k => spike(k.x, k.top ? CEIL : FLOOR, 22, k.top ? -26 : 26)); door(s.door + 10);
+          c.restore(); hero(80, FLOOR - s.p * (FLOOR - CEIL), { walk: s.x, turn: s.p });
+        }
+      },
+      {
+        id: "walk", verb: "WALK", name: "Shh. Dragon.", hint: "Hold to walk. Let go before it looks.",
+        make: () => ({ x: 34, t: 0, eye: "asleep", left: rand(1, 1.5), step: 0 }),
+        step(s, dt, b) {
+          s.t += dt; s.left -= dt; s.moving = b.down || b.pressed;
+          if (s.left <= 0) {
+            const next = { asleep: ["stirring", 0.5], stirring: ["open", 0.8], open: ["asleep", rand(0.9, 1.5)] }[s.eye];
+            [s.eye, s.left] = next; if (s.eye === "stirring") beep(200, 0.12, "sine");
+          }
+          if (s.moving) { s.x += 78 * dt; s.step += 78 * dt; }
+          if (s.eye === "open" && s.left < 0.66 && s.moving) return lose(s, "It saw you. It's a light sleeper.");
+          if (s.x >= 286) return "win";
+          if (s.t > 14) return lose(s, "You stood there so long it got hungry.");
+        },
+        draw(s) {
+          floor(); door(292); dragon(180, s.eye); hero(s.x, FLOOR, { walk: s.moving ? s.step : 0 });
+        }
+      },
+      {
+        id: "swing", verb: "SWING", name: "Slimes. Of course there are slimes.", hint: "Tap when one reaches the gold line.",
+        make: () => ({ x: 90, sword: 0, rest: 0, n: 0, gap: 0.2, slime: null, t: 0 }),
+        step(s, dt, b) {
+          s.t += dt; s.sword -= dt; s.rest -= dt;
+          if (b.pressed && s.rest <= 0) { s.sword = 0.16; s.rest = 0.6; beep(600, 0.05); }
+          if (!s.slime) {
+            s.gap -= dt;
+            if (s.gap <= 0) { s.n++; s.slime = { x: 340, v: s.n === 3 ? 150 : rand(115, 175), wait: s.n === 3 ? 0.5 : 0 }; }   /* the last one hesitates */
+            return;
+          }
+          const k = s.slime;
+          if (k.wait > 0 && k.x < 210) { k.wait -= dt; if (k.wait <= 0) k.v = 180; } else k.x -= k.v * dt;
+          if (s.sword > 0 && k.x - s.x < 62) { s.slime = null; s.gap = 0.3; s.splat = 0.25; beep(160, 0.12); return s.n === 3 ? "win" : undefined; }
+          if (k.x - s.x < 10) return lose(s, "Slimed.");
+        },
+        draw(s) {
+          floor(); c.fillStyle = s.rest > 0 ? "#8a6238" : "#d8b26a"; c.fillRect(s.x + 10, FLOOR, 46, 4);   /* how far the sword reaches */
+          if (s.slime) slime(s.slime.x, s.slime.wait > 0 && s.slime.x < 210, s.t);
+          hero(s.x, FLOOR, { sword: s.sword > 0 ? 2 : 1 });
+          if (s.rest > 0) { c.fillStyle = "#d8b26a"; c.fillRect(s.x - 14, FLOOR - 48, 28 * (1 - s.rest / 0.6), 3); }
+        }
+      },
+      {
+        id: "grow", verb: "GROW", name: "Someone stole the bridge.", hint: "Hold to grow a plank. Let go to drop it.",
+        make: easy => ({ base: 0, gap: rand(65, 150), land: easy ? 60 : 38, len: 0, n: 1, phase: "ready", x: -10, t: 0, fall: 0 }),
+        step(s, dt, b) {
+          s.t += dt;
+          if (s.phase === "ready" && (b.down || b.pressed)) s.phase = "grow";
+          if (s.phase === "grow") {
+            s.len += 125 * dt;
+            if (!b.down || s.len > 215) { s.phase = "drop"; s.fall = 0; }
+          } else if (s.phase === "drop") {
+            s.fall = Math.min(1, s.fall + dt * 4); if (s.fall === 1) { s.phase = "cross"; beep(140, 0.1); }
+          } else if (s.phase === "cross") {
+            s.x += 190 * dt;
+            const good = s.len >= s.gap && s.len <= s.gap + s.land;
+            if (!good && s.x >= s.base + s.len) { s.falling = true; return lose(s, s.len < s.gap ? "Too short. The floor is over there." : "Too long. Overachiever."); }
+            if (good && s.x >= s.base + s.gap + s.land - 10) {
+              if (s.n === 2) return "win";
+              s.base += s.gap + s.land; s.n++; s.gap = rand(65, 150); s.len = s.fall = s.t = 0; s.phase = "ready";
+            }
+          }
+          if (s.phase === "ready" && s.t > 10) return lose(s, "The bridge will not build itself.");
+        },
+        draw(s) {
+          const cam = s.x - 60; pit(); c.save(); c.translate(-cam, 0);
+          const left = s.base ? s.base - s.land : -400, far = s.base + s.gap;
+          block(left, s.base - left); block(far, s.land);
+          c.fillStyle = "#d8b26a"; c.fillRect(far + s.land / 2 - 4, FLOOR, 8, 4);
+          if (s.len) { c.save(); c.translate(s.base, FLOOR); c.rotate(-Math.PI / 2 * (1 - s.fall)); c.fillStyle = "#b98a4e"; c.fillRect(0, -2, s.len, 5); c.restore(); }
+          hero(s.x, FLOOR + (s.falling && game.mode === "oops" ? game.t * game.t * 260 : 0), { walk: s.phase === "cross" ? s.x : 0 });
+          c.restore();
+        }
+      },
+      {
+        id: "dont", verb: "DON'T", name: "Do not press the button.", hint: "That's the whole room.",
+        make: () => ({ t: 0, said: 0 }),
+        LINES: [[1.1, "PLEASE?", "It's just a little press."], [2.2, "FREE CAKE", "There is no cake. Do not check."], [3.3, "OK, DON'T", "Reverse psychology. Stay strong."]],
+        step(s, dt, b) {
+          s.t += dt;
+          if ((b.down || b.pressed) && s.t > 0.35) return lose(s, "You had one job.");
+          const next = this.LINES[s.said];
+          if (next && s.t >= next[0]) { s.said++; s.label = next[1]; s.note = next[2]; }
+          if (s.t >= 4.4) return "win";
+        },
+        draw(s) {
+          floor(); door(270); hero(80, FLOOR, {});
+          c.fillStyle = "#5b3d24"; c.fillRect(166, 110, 8, 70); c.fillStyle = "#f4ead6"; c.fillRect(120, 62, 100, 56);
+          c.fillStyle = "#8e1a17"; c.font = "700 15px 'Bricolage Grotesque', Arial"; c.textAlign = "center";
+          c.fillText("HANDS OFF", 170, 86); c.fillText("\u2193", 170, 108);
+          c.fillStyle = "#d8b26a"; c.fillRect(120, 124, 100 * Math.min(1, s.t / 4.4), 4);
+        }
+      },
+      {
+        id: "mash", verb: "MASH", name: "The Big Button is here about its kid.", hint: "Tap as fast as you can!",
+        make: easy => ({ d: 220, hp: easy ? 8 : 18, max: easy ? 8 : 18, t: 0, hit: 0 }),
+        step(s, dt, b) {
+          s.t += dt; s.hit -= dt; s.d -= 42 * dt;
+          if (b.pressed) { s.hp--; s.hit = 0.1; s.d = Math.min(220, s.d + 7); beep(240 + (s.max - s.hp) * 25, 0.05); }
+          if (s.hp <= 0) return "win";
+          if (s.d <= 26) return lose(s, "Pressed. By a button. How does it feel?");
+        },
+        draw(s) {
+          floor(); hero(50, FLOOR, { sword: s.hit > 0 ? 2 : 1 }); boss(50 + s.d + 32, s);
+        }
+      }
+    ];
+
+    /* DRAWING. The world is 320 wide and 220 tall, scaled to fit whatever space there is. */
+    const art = $("art"), c = art.getContext("2d");
+    let L = 0, R = 320, T = 0, B = 220;   /* edges of what is visible, in world units */
+    function fit() {
+      const w = art.clientWidth, h = art.clientHeight, r = Math.min(3, devicePixelRatio || 1);
+      if (!w || !h) return false;
+      if (art.width !== Math.round(w * r) || art.height !== Math.round(h * r)) { art.width = Math.round(w * r); art.height = Math.round(h * r); }
+      const k = Math.min(w / 320, h / 190), ox = (w - 320 * k) / 2, oy = (h - 190 * k) / 2 - 20 * k;
+      L = -ox / k; R = L + w / k; T = -oy / k; B = T + h / k;
+      c.setTransform(k * r, 0, 0, k * r, ox * r, oy * r);
+      return true;
+    }
+    function wall() {
+      c.fillStyle = "#2a1b0f"; c.fillRect(L, T, R - L, B - T);
+      c.strokeStyle = "#3b2716"; c.lineWidth = 2; c.beginPath();
+      for (let y = FLOOR - 24 * 12, i = 0; y < FLOOR; y += 24, i++) {
+        c.moveTo(L, y); c.lineTo(R, y);
+        for (let x = Math.floor(L / 48) * 48 + (i % 2 ? 24 : 0); x < R; x += 48) { c.moveTo(x, y); c.lineTo(x, y + 24); }
+      }
+      c.stroke();
+    }
+    const slab = (x, y, w, h, edge) => { c.fillStyle = "#5b3d24"; c.fillRect(x, y, w, h); c.fillStyle = "#8a6238"; c.fillRect(x, edge, w, 4); };
+    const floor = () => slab(L, FLOOR, R - L, B - FLOOR + 1, FLOOR);
+    const ceiling = () => slab(L, T - 1, R - L, CEIL - T + 1, CEIL - 4);
+    const pit = () => { c.fillStyle = "#170e07"; c.fillRect(L, FLOOR, R - L, B - FLOOR + 1); };
+    const block = (x, w) => slab(x, FLOOR, w, B - FLOOR + 1, FLOOR);
+    function spike(x, y, w, h) { c.fillStyle = "#e9dcc0"; c.beginPath(); c.moveTo(x - w / 2, y); c.lineTo(x, y - h); c.lineTo(x + w / 2, y); c.fill(); }
+    function door(x) {
+      c.fillStyle = "#d8b26a"; c.beginPath(); c.arc(x, FLOOR - 30, 17, Math.PI, 0); c.lineTo(x + 17, FLOOR); c.lineTo(x - 17, FLOOR); c.fill();
+      c.fillStyle = "#170e07"; c.beginPath(); c.arc(x, FLOOR - 29, 12, Math.PI, 0); c.lineTo(x + 12, FLOOR); c.lineTo(x - 12, FLOOR); c.fill();
+    }
+    function hero(x, y, { walk = 0, turn = 0, sword = 0 }) {
+      const step = walk && !calm ? Math.sin(walk / 5) * 4 : 0, out = game.mode === "oops";
+      c.save(); c.translate(x, y); if (turn) c.scale(1, 1 - 2 * turn || 0.01);
+      c.fillStyle = "#b9a98a"; c.fillRect(-7 + step, -6, 5, 6); c.fillRect(2 - step, -6, 5, 6);
+      c.fillStyle = "#f4ead6"; c.beginPath(); c.roundRect(-9, -28, 18, 23, 6); c.fill();
+      c.fillStyle = "#e2564c"; c.beginPath(); c.ellipse(-4, -31, 7, 4, -0.5, 0, 7); c.fill();
+      c.fillStyle = "#1c1a18"; c.fillRect(-4, -23, 13, 6);
+      c.fillStyle = "#f4ead6";
+      if (out) { c.fillRect(-1, -21, 3, 2); c.fillRect(5, -21, 3, 2); } else { c.fillRect(-1, -22, 3, 4); c.fillRect(5, -22, 3, 4); }
+      if (sword) { c.save(); c.translate(9, -12); c.rotate(sword === 2 ? 1.5 : 0.35); c.fillStyle = "#d8b26a"; c.fillRect(-4, -3, 8, 3); c.fillStyle = "#e9dcc0"; c.fillRect(-1.5, -30, 3.5, 27); c.restore(); }
+      c.restore();
+    }
+    function dragon(x, eye) {
+      const y = FLOOR - 62;
+      c.fillStyle = "#6f8a47"; c.beginPath(); c.ellipse(x, y, 52, 27, 0, 0, 7); c.fill();
+      c.beginPath(); c.ellipse(x - 50, y + 3, 26, 17, 0, 0, 7); c.fill();
+      for (let i = -1; i < 3; i++) { c.beginPath(); c.moveTo(x - 14 + i * 18, y - 22); c.lineTo(x - 5 + i * 18, y - 38); c.lineTo(x + 4 + i * 18, y - 20); c.fill(); }
+      c.strokeStyle = "#8a6238"; c.lineWidth = 5; c.beginPath(); c.moveTo(x - 76, y + 24); c.lineTo(x + 56, y + 24); c.stroke();   /* its shelf */
+      c.fillStyle = c.strokeStyle = "#1c1a18"; c.lineWidth = 3;
+      if (eye === "open") { c.fillStyle = "#ffd75e"; c.beginPath(); c.arc(x - 54, y - 2, 9, 0, 7); c.fill(); c.fillStyle = "#1c1a18"; c.fillRect(x - 56, y - 9, 4, 14); }
+      else if (eye === "stirring") { c.fillStyle = "#ffd75e"; c.fillRect(x - 62, y - 3, 16, 4); }
+      else { c.beginPath(); c.arc(x - 54, y - 5, 7, 0.3, 2.8); c.stroke(); }
+      c.textAlign = "center"; c.font = "700 24px 'Bricolage Grotesque', Arial"; c.fillStyle = eye === "asleep" ? "#cfc1a5" : "#ffd75e";
+      c.fillText({ asleep: "Zzz", stirring: "...?", open: "!" }[eye], x - 54, y - 26);
+    }
+    function slime(x, still, t) {
+      const w = calm ? 0 : Math.sin(t * (still ? 30 : 12)) * 2;
+      c.fillStyle = "#8fae5b"; c.beginPath(); c.ellipse(x, FLOOR, 14 + w, 20 - w, 0, Math.PI, 0); c.fill();
+      c.fillStyle = "#1c1a18"; c.fillRect(x - 8, FLOOR - 12, 4, 5); c.fillRect(x, FLOOR - 12, 4, 5);
+      if (still) { c.fillStyle = "#ffd75e"; c.font = "700 20px Arial"; c.textAlign = "center"; c.fillText("?", x, FLOOR - 26); }
+    }
+    function boss(x, s) {
+      const down = s.hit > 0 ? 9 : 0, step = calm ? 0 : Math.sin(s.t * 14) * 5;
+      c.fillStyle = "#b9a98a"; c.fillRect(x - 20 + step, FLOOR - 14, 9, 14); c.fillRect(x + 11 - step, FLOOR - 14, 9, 14);
+      c.fillStyle = "#d8b26a"; c.beginPath(); c.roundRect(x - 40, FLOOR - 38, 80, 26, 6); c.fill();
+      c.fillStyle = "#c22d27"; c.beginPath(); c.roundRect(x - 31, FLOOR - 82 + down, 62, 46 - down, [22, 22, 0, 0]); c.fill();
+      c.fillStyle = "#f4ead6"; c.fillRect(x - 17, FLOOR - 64 + down, 10, 10); c.fillRect(x + 5, FLOOR - 64 + down, 10, 10);
+      c.fillStyle = "#1c1a18"; c.fillRect(x - 17, FLOOR - 60 + down, 5, 6); c.fillRect(x + 5, FLOOR - 60 + down, 5, 6);
+      c.strokeStyle = "#1c1a18"; c.lineWidth = 3; c.beginPath(); c.moveTo(x - 21, FLOOR - 71 + down); c.lineTo(x - 5, FLOOR - 65 + down); c.moveTo(x + 19, FLOOR - 71 + down); c.lineTo(x + 3, FLOOR - 65 + down); c.stroke();
+      c.fillStyle = "#170e07"; c.fillRect(x - 32, FLOOR - 98, 64, 7); c.fillStyle = "#f08a80"; c.fillRect(x - 31, FLOOR - 97, 62 * Math.max(0, s.hp) / s.max, 5);
+    }
+
+    /* SOUND: tiny beeps, off unless asked for. Silent while the page is only being tested or drawn. */
+    let audio = null;
+    function beep(freq, len = 0.08, type = "square") {
+      if (!$("sound").checked) return;
+      audio = audio || new AudioContext();
+      const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+      o.type = type; o.frequency.setValueAtTime(freq, t); o.frequency.exponentialRampToValueAtTime(freq * 0.6, t + len);
+      v.gain.setValueAtTime(0.05, t); v.gain.exponentialRampToValueAtTime(0.001, t + len);
+      o.connect(v).connect(audio.destination); o.start(t); o.stop(t + len);
+    }
+
+    /* THE GAME: start, then for each room intro, play and win or oops, then end */
+    const btn = { down: false, pressed: false, released: false };
+    const game = { mode: "start", t: 0, since: performance.now(), room: 0, hearts: 3, oops: 0, time: 0, best: 0, st: null };
+    if (calm) $("easy").checked = true;
+    const label = text => { if ($("verb").textContent !== text) $("verb").textContent = text; };
+    const say = (a, b = "") => { $("line").textContent = a; $("hint").textContent = b; };
+    function mode(m) { game.mode = m; game.t = 0; game.since = performance.now(); $("banner").hidden = m !== "intro"; }
+    const cover = on => document.querySelectorAll("[data-behind]").forEach(el => { el.inert = on; });
+
+    function showHearts() {
+      $("hearts").textContent = game.easy ? "Relaxed" : "\u2665".repeat(game.hearts) + "\u2661".repeat(3 - game.hearts);
+      $("hearts").setAttribute("aria-label", game.easy ? "Relaxed mode" : `Hearts left: ${game.hearts}`);
+    }
+    function begin() {
+      Object.assign(game, { hearts: 3, oops: 0, time: 0, easy: $("easy").checked });
+      $("start").hidden = $("end").hidden = true; cover(false); $("one").focus({ preventScroll: true });
+      enter(0);
+    }
+    function enter(i) {
+      const r = ROOMS[i];
+      game.room = i; game.st = r.make(game.easy); label(r.verb); say(r.name, r.hint);
+      $("where").textContent = `Room ${i + 1} of ${ROOMS.length}`;
+      showHearts();
+      $("banner").textContent = r.verb; $("one").classList.toggle("tempt", r.id === "dont");
+      mode("intro");
+    }
+    function fail(why) {
+      game.oops++; if (!game.easy) game.hearts--;
+      say(why, game.hearts ? "Again." : "That was your last heart."); $("one").classList.remove("tempt");
+      showHearts();
+      beep(110, 0.3, "sawtooth"); mode("oops");
+    }
+    function pass() {
+      const last = game.room === ROOMS.length - 1;
+      if (last) { say("The Big Button has been pushed far enough.", "You win!"); [330, 440, 550, 660].forEach((f, i) => setTimeout(() => beep(f, 0.12), i * 110)); }
+      else { $("hint").textContent = "Cleared!"; beep(660, 0.12, "sine"); }
+      $("one").classList.remove("tempt"); mode("win");
+    }
+    function over(won) {
+      const [rank, story] = !won ? ["Unplugged", `The dungeon wins. You made it to room ${game.room + 1} of ${ROOMS.length}.`] :
+        game.easy ? ["Calmly Victorious", "No rush, no panic, all seven rooms."] :
+        [["Hanging by a Thread", "One heart left. The button is as surprised as you are."], ["Good Under Pressing", "One small mishap. We'll leave it out of the song."], ["Button Master", "Not a scratch. You and that button should be very happy together."]][game.hearts - 1];
+      const rows = won ? [["Time in the rooms", game.time.toFixed(1) + "s"], ["Mishaps", game.oops]] : [];
+      if (won && !game.easy) { game.best = game.best ? Math.min(game.best, game.time) : game.time; rows.push(["Best this visit", game.best.toFixed(1) + "s"]); }
+      $("stats").replaceChildren(...rows.map(([k, v]) => {
+        const r = document.createElement("div"), a = document.createElement("dt"), b = document.createElement("dd");
+        a.textContent = k; b.textContent = v; r.append(a, b); return r;
+      }));
+      $("rank").textContent = rank; $("story").textContent = story; say(rank, story);
+      $("loot").hidden = !won; presses = 0; $("nothing").textContent = "Your treasure: a second button!";
+      $("stats").after($("options")); $("end").hidden = false; cover(true); label("AGAIN"); mode("end");
+    }
+
+    let presses = 0;
+    const held = new Set();   /* fingers and keys that are down now: the button lets go when the last one does */
+    const NOTHING = ["Nothing happened.", "Still nothing.", "It's decorative.", "You had one button and it worked fine.", "Fine. It did something. We're not saying what."];
+    $("second").addEventListener("click", () => { $("nothing").textContent = NOTHING[presses++ % NOTHING.length]; beep(90, 0.1); });
+
+    /* INPUT: the same button starts the game, plays it and starts it again */
+    function press(by) {
+      held.add(by); if ($("sound").checked) { audio = audio || new AudioContext(); audio.resume(); }   /* browsers only allow sound that starts with a press */
+      if (btn.down) return;
+      btn.down = true; $("one").classList.add("down");
+      const idle = performance.now() - game.since;
+      if (game.mode === "start" && idle > 200 || game.mode === "end" && idle > 500) return begin();
+      if (game.mode === "play") btn.pressed = true;
+    }
+    function release(by) {
+      held.delete(by); if (held.size) return;
+      if (!btn.down) return;
+      btn.down = false; $("one").classList.remove("down");
+      if (game.mode === "play") btn.released = true;
+    }
+    $("one").addEventListener("pointerdown", e => { if (e.button) return; e.preventDefault(); $("one").focus({ preventScroll: true }); try { $("one").setPointerCapture(e.pointerId); } catch {} press("p" + e.pointerId); });
+    ["pointerup", "pointercancel", "lostpointercapture"].forEach(n => $("one").addEventListener(n, e => release("p" + e.pointerId)));
+    $("one").addEventListener("contextmenu", e => e.preventDefault());
+    /* Screen readers and voice control send a click with no press before it */
+    $("one").addEventListener("click", e => { if (e.detail === 0) { press("click"); setTimeout(release, 100, "click"); } });
+    const ours = e => (e.key === " " || e.key === "Enter") && !(e.target.closest && e.target.closest("a, input, #second"));
+    addEventListener("keydown", e => { if (!ours(e) || e.ctrlKey || e.metaKey || e.altKey) return; e.preventDefault(); if (!e.repeat) press(e.key); });
+    addEventListener("keyup", e => { if (ours(e)) e.preventDefault(); if (held.has(e.key)) release(e.key); });   /* even if focus has moved since */
+    addEventListener("blur", () => { held.clear(); release(); });
+
+    const STEP = 1 / 120;
+    let last = performance.now(), owed = 0;
+    function tick(now) {
+      const dt = Math.min(0.05, Math.max(0, now - last) / 1000); last = now;   /* a hidden tab simply pauses */
+      game.t += dt;
+      const r = ROOMS[game.room];
+      if (game.mode === "intro" && game.t > 0.9) { btn.pressed = btn.released = false; owed = 0; mode("play"); }
+      else if (game.mode === "play") {
+        owed += dt * (game.easy ? 0.65 : 1); game.time += dt;
+        while (owed >= STEP && game.mode === "play") {
+          owed -= STEP;
+          const result = r.step(game.st, STEP, btn); btn.pressed = btn.released = false;
+          if (game.st.label) { label(game.st.label); if ($("hint").textContent !== game.st.note) $("hint").textContent = game.st.note; }
+          if (result === "win") pass(); else if (result === "lose") fail(game.st.why);
+        }
+      }
+      else if (game.mode === "oops" && game.t > 1.1) game.hearts ? enter(game.room) : over(false);
+      else if (game.mode === "win" && game.t > (game.room === ROOMS.length - 1 ? 1.2 : 0.5)) game.room === ROOMS.length - 1 ? over(true) : enter(game.room + 1);
+      if (game.st && $("end").hidden && fit()) { wall(); ROOMS[game.room].draw(game.st); }
+      requestAnimationFrame(tick);
+    }
+    cover(true);
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
