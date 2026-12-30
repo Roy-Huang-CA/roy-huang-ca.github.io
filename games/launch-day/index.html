@@ -121,6 +121,20 @@
       .devs { min-height: 0; padding-block: 0.3rem 0.4rem; }
       .keys { display: none; }
     }
+    /* A phone held sideways: messages side by side, with their buttons stacked */
+    @media (max-height: 27rem) and (min-width: 34rem) {
+      .phone { max-width: 54rem; }
+      .top { display: grid; grid-template-columns: 1.4fr 1fr; align-items: center; gap: 1.25rem; }
+      .mood { margin-top: 0; }
+      .pause { min-height: 2.4rem; }
+      .feed { grid-template: minmax(0, 1fr) / repeat(3, minmax(0, 1fr)); }
+      .who { flex-wrap: wrap; gap: 0 0.75rem; line-height: 1.2; overflow-wrap: anywhere; }
+      .say { min-height: 0; overflow: auto; }   /* on a very short screen the text scrolls, so the buttons always show */
+      .acts { grid-template-columns: 1fr; gap: 0.25rem; }
+      .acts button { min-height: min(2.25rem, 10.5dvh); line-height: 1; }
+      .devs { padding-block: 0.15rem 0.25rem; }
+    }
+    @media (max-height: 18rem) and (min-width: 34rem) { .top { padding-block: 0.15rem; } .pause { min-height: 1.75rem; } .devs { padding-block: 0; } }
   </style>
 </head>
 <body>
@@ -146,7 +160,7 @@
 
     <div class="devs">
       <div id="devs"></div>
-      <div class="keys">Keys: up and down pick a message. 1 Reply, 2 Escalate, 3 Dismiss.</div>
+      <div class="keys">Keys: arrows pick a message. 1 Reply, 2 Escalate, 3 Dismiss.</div>
     </div>
 
     <div class="sheet news" id="news" hidden>
@@ -247,6 +261,9 @@
 
     const $ = id => document.getElementById(id);
     const slots = [...document.querySelectorAll(".slot")];
+    /* A sheet that opens in the middle of play ignores taps for a moment: they were meant for a message */
+    let opened = 0;
+    const early = () => performance.now() - opened < 700;
     const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
     let g = null, last = 0, pace = 1;
 
@@ -425,7 +442,7 @@
         w.why === "bo" ? "What hurt most: the vanishing saves. A serious bug doesn't stay small, so it goes to the devs first." :
         w.why === "late" ? `What hurt most: leaving ${w.c.who} waiting. The right call was ${NAMES[w.c.best]}.` :
         `What hurt most: ${w.c.who}. The right call was ${NAMES[w.c.best]}.`;
-      cover(true); $("end").hidden = false; $("rank").focus({ preventScroll: true });
+      cover(true); opened = performance.now(); $("end").hidden = false; $("rank").focus({ preventScroll: true });
     }
 
     /* Nothing behind an open sheet can be reached by keyboard or screen reader */
@@ -435,6 +452,7 @@
     function hold(id, on) {
       if (!g || g.over || !!g.paused === on || (!on && g.paused !== id)) return;
       g.paused = on ? id : false; $(id).hidden = !on; cover(on); last = performance.now();
+      if (on) opened = performance.now();
       if (on) (id === "news" ? $("onward") : $(id).querySelector("h2")).focus(); else slots[g.picked].focus({ preventScroll: true });
     }
     const pause = on => hold("paused", on);
@@ -456,21 +474,22 @@
     requestAnimationFrame(loop);
 
     $("go").addEventListener("click", begin);
-    $("again").addEventListener("click", begin);
+    $("again").addEventListener("click", () => { if (!early()) begin(); });
     $("pause").addEventListener("click", () => pause(true));
     $("resume").addEventListener("click", () => pause(false));
-    $("onward").addEventListener("click", () => hold("news", false));
+    $("onward").addEventListener("click", () => { if (!early()) hold("news", false); });
     /* Tabbing into a message also selects it, so Enter and the number keys always agree */
     $("feed").addEventListener("focusin", e => { if (g) g.picked = slots.indexOf(e.target.closest(".slot")); });
     cover(true);
     document.addEventListener("visibilitychange", () => { if (document.hidden) pause(true); });
     addEventListener("keydown", e => {
+      if (e.repeat && (e.key === "Enter" || e.key === " ")) return e.preventDefault();   /* holding a key must not press the next button too */
       if (!g || g.over || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === "Escape" || e.key.toLowerCase() === "p") { e.preventDefault(); return g.paused ? hold(g.paused, false) : pause(true); }
+      if (e.key === "Escape" || e.key.toLowerCase() === "p") { e.preventDefault(); if (g.paused === "news" && early()) return; return g.paused ? hold(g.paused, false) : pause(true); }
       if (g.paused) return;
       const k = { 1: "r", 2: "d", 3: "m" }[e.key];
       if (k) return act(g.picked, k);
-      const step = { ArrowDown: 1, ArrowUp: -1 }[e.key];
+      const step = { ArrowDown: 1, ArrowRight: 1, ArrowUp: -1, ArrowLeft: -1 }[e.key];
       if (!step) return;
       e.preventDefault();
       for (let n = 1; n <= 3; n++) {
