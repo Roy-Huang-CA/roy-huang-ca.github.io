@@ -113,6 +113,16 @@
       .say { min-height: 3.9rem; padding-block: 0.4rem; }
       .sheet h1, .sheet h2 { font-size: 2.1rem; }
     }
+    /* A phone held sideways: Monday on the left, you on the right */
+    @media (max-height: 27rem) and (min-width: 34rem) {
+      .game { display: grid; grid-template: auto minmax(0, 1fr) auto auto / 1fr 1.2fr; max-width: 54rem; }
+      .boss { grid-area: 1 / 1; }
+      .ring { grid-area: 2 / 1 / 5 / 2; }
+      .say { grid-area: 1 / 2 / 3 / 3; min-height: 0; overflow: auto; border-top: 0; }
+      .game > .stat:not(.boss) { grid-area: 3 / 2; }
+      .pad { grid-area: 4 / 2; height: min(10rem, 46dvh); }
+    }
+    @media (max-height: 18rem) and (min-width: 34rem) { .moves button { padding: 0 0.7rem; gap: 0.4rem; font-size: 0.875rem; } .moves small { font-size: 0.8125rem; } }
   </style>
 </head>
 <body>
@@ -385,6 +395,7 @@
     /* Acts on press, not release, so the timing feels right */
     $("tap").addEventListener("pointerdown", e => { e.preventDefault(); if (tapNow) tapNow(); });
     addEventListener("keydown", e => {
+      if (e.repeat && (e.key === "Enter" || e.key === " ")) return e.preventDefault();   /* holding a key must not press the next button too */
       if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
       if (tapNow && (e.key === " " || e.key === "Enter")) { e.preventDefault(); return tapNow(); }
       const m = { 1: "email", 2: "block", 3: "coffee" }[e.key];
