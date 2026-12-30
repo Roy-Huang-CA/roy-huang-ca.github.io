@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Per My Last Email | A one-minute game by Roy Huang</title>
+  <meta name="description" content="Three ridiculous emails. Reply with as much sass as you can get away with.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #cfc1a5;
+      --raised: #d9ccb2;
+      --card: #f4ead6;
+      --text: #1c1a18;
+      --muted: #4b4742;
+      --line: rgba(28, 26, 24, 0.32);
+      --accent: #5b3d24;
+      --red: #8e1a17;
+      --dark: #3b2716;
+      --cream: #f4ead6;
+      --gold: #d8b26a;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    html, body { height: 100%; margin: 0; }
+    body { display: grid; place-items: center; background: var(--page); color: var(--text); font: 1rem/1.35 "Instrument Sans", Arial, sans-serif; }
+    h1, h2 { margin: 0; font: 700 2.6rem/1.05 "Bricolage Grotesque", Arial, sans-serif; letter-spacing: -0.02em; text-wrap: balance; }
+    p { margin: 0; }
+    button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+    a { color: var(--accent); }
+    :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+
+    .game { position: relative; display: flex; flex-direction: column; width: 100%; max-width: 27rem; height: 100dvh; overflow: hidden; background: var(--raised); }
+    @media (min-width: 30rem) and (min-height: 40rem) {
+      .game { height: min(46rem, calc(100dvh - 2rem)); border: 10px solid var(--dark); border-radius: 1.25rem; }
+    }
+    .bar { display: flex; justify-content: space-between; padding: 0.55rem 1rem; background: var(--dark); color: var(--cream); font-weight: 600; }
+    .scroll { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 0.6rem; padding: 0.7rem 0.75rem; }
+
+    /* THE EMAIL THAT CAME IN */
+    .mail { display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.7rem; padding: 0.1rem 0.25rem; }
+    .face { grid-row: span 2; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--accent); color: var(--cream); font-weight: 600; }
+    .from { font-weight: 600; }
+    .from span { color: var(--muted); font-weight: 400; }
+    .mail .body { grid-column: 1 / -1; padding-top: 0.35rem; font-size: 1.125rem; }
+
+    /* YOUR DRAFT */
+    .draft { flex: 1; padding: 0.7rem 0.9rem; border: 1px solid var(--line); border-radius: 0.6rem; background: var(--card); }
+    #draft { font-size: 1.125rem; }
+    .draft p + p { margin-top: 0.5rem; }
+    .fill { font-weight: 600; }
+    .blank { display: inline-block; width: 7rem; height: 1.15rem; border-radius: 0.3rem; border: 1px dashed var(--muted); vertical-align: -0.2rem; }
+    .blank.now { border: 2px solid var(--red); background: #fff8e8; }
+
+    /* SASS */
+    .sass { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.15rem 0.7rem; padding: 0 1rem 0.5rem; }
+    .sass b { font-size: 1.0625rem; }
+    .pips { position: relative; display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; height: 1.1rem; }
+    .pips i { border-radius: 3px; background: rgba(28, 26, 24, 0.14); }
+    .pips i.past { background: repeating-linear-gradient(135deg, rgba(142, 26, 23, 0.45) 0 3px, transparent 3px 7px); }
+    .pips i.on { background: #b5762a; }
+    .pips i.past.on { background: var(--red); }
+    .pips i.edge { box-shadow: 4px 0 0 -1px var(--text); }
+    .sass small { grid-column: 2; color: var(--muted); font-size: 0.9375rem; }
+
+    /* CONTROLS */
+    .pad { height: 11.5rem; padding: 0.6rem; background: var(--dark); }
+    #bubbles { display: grid; grid-auto-rows: minmax(0, 1fr); gap: 0.45rem; height: 100%; line-height: 1.15; }
+    .bubble { padding: 0.1rem 1rem; border: 0; border-radius: 1.5rem 1.5rem 0.3rem 1.5rem; background: var(--card); text-align: left; font-weight: 600; }
+    .bubble:hover { background: #fff8e8; }
+    .done { display: grid; align-content: space-between; height: 100%; color: var(--cream); }
+    .done p { font-size: 1.0625rem; }
+    #stamp { color: var(--gold); font: 700 1.6rem/1.1 "Bricolage Grotesque", Arial, sans-serif; }
+    #stamp.over { color: #f08a80; }
+    .go { width: 100%; min-height: 3.25rem; padding: 0 1rem; border: 0; border-radius: 0.6rem; background: var(--dark); color: var(--gold); font-size: 1.125rem; font-weight: 600; }
+    .go:hover { background: var(--accent); color: var(--cream); }
+    .pad .go { background: var(--gold); color: var(--text); }
+    #send small { display: block; font-size: 1rem; font-weight: 400; }
+    #send { align-self: center; height: 4.5rem; font-size: 1.375rem; }
+    .pad .go:hover { background: var(--card); }
+    .pad :focus-visible { outline-color: var(--gold); }
+
+    /* SHEETS */
+    .sheet { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem; background: var(--raised); overflow: auto; }
+    .sheet > * { flex: none; }
+    .sheet > :first-child { margin-top: auto; }
+    .sheet > :last-child { margin-bottom: auto; }
+    .sheet h2:focus { outline: none; }
+    .how { margin: 0; padding-left: 1.2rem; display: grid; gap: 0.4rem; }
+    .small { color: var(--muted); font-size: 0.9375rem; }
+    #best { flex: none; background: var(--card); white-space: pre-line; }
+    .plain { min-height: 2.75rem; padding: 0 1rem; border: 1px solid var(--dark); border-radius: 0.6rem; background: none; font-weight: 600; }
+    .plain:hover { background: var(--card); }
+
+    @media (prefers-reduced-motion: no-preference) {
+      #stamp { animation: stamp 0.25s ease-out; }
+      .fill.new { animation: land 0.2s ease-out; }
+      .pips i { transition: background 0.2s; }
+      @keyframes stamp { from { transform: scale(1.5); opacity: 0; } }
+      @keyframes land { from { opacity: 0; } }
+    }
+    @media (max-height: 40rem) {
+      h1, h2 { font-size: 2.1rem; }
+      .bar { padding-block: 0.35rem; }
+      .scroll { gap: 0.4rem; padding-block: 0.45rem; }
+      .face { width: 2.2rem; height: 2.2rem; }
+      .mail .body { padding-top: 0.15rem; font-size: 1rem; }
+      .draft { padding: 0.45rem 0.75rem; }
+      #draft { font-size: 1rem; }
+      .draft p + p { margin-top: 0.1rem; }
+      .pad { height: 10.5rem; padding: 0.5rem; }
+      .sheet { gap: 0.75rem; padding-block: 1rem; }
+    }
+    /* A phone held sideways: email on the left, choices on the right */
+    @media (max-height: 27rem) and (min-width: 34rem) {
+      .game { display: grid; grid-template: auto 1fr auto / 1fr 1fr; max-width: 52rem; }
+      .bar { grid-column: 1 / -1; }
+      .scroll { grid-row: 2 / 4; }
+      .sass { grid-area: 2 / 2; align-content: center; padding: 0.4rem 1rem; }
+      .pad { grid-area: 3 / 2; }
+    }
+  </style>
+</head>
+<body>
+  <main class="game">
+    <div class="bar" data-behind><span id="where"></span><span id="score"></span></div>
+    <div class="scroll" data-behind>
+      <section class="mail" aria-label="Email you received">
+        <div class="face" id="face" aria-hidden="true"></div>
+        <p class="from" id="from"></p>
+        <p id="subject"></p>
+        <p class="body" id="body"></p>
+      </section>
+      <section class="draft" id="draft" aria-label="Your reply"></section>
+    </div>
+    <div class="sass" data-behind>
+      <b>Sass</b><div class="pips" id="pips" role="img"></div>
+      <small id="limit"></small>
+    </div>
+    <div class="pad" data-behind>
+      <div id="bubbles"></div>
+      <div class="done" id="done" hidden>
+        <div><p id="stamp"></p><p id="reply"></p></div>
+        <button type="button" class="go" id="next">Next email</button>
+      </div>
+    </div>
+    <p id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
+
+    <div class="sheet" id="start">
+      <h1>Per My Last Email</h1>
+      <p>Three ridiculous emails need a reply. Be as sassy as you can while staying technically professional.</p>
+      <ol class="how">
+        <li>Tap a phrase to fill each blank.</li>
+        <li>Every phrase adds 1 to 3 sass. You judge which is which.</li>
+        <li>Land right on their limit. Go over, and it's evidence.</li>
+      </ol>
+      <button class="go" id="go" type="button">Open inbox</button>
+      <p class="small">Takes about a minute. No unsend. Keys 1, 2 and 3 work too. Everyone here is made up. <a href="../../index.html#projects">Back to portfolio</a></p>
+    </div>
+
+    <div class="sheet" id="end" hidden>
+      <h2 id="rank" tabindex="-1"></h2>
+      <p id="story"></p>
+      <p class="small" id="bestTitle"></p>
+      <div class="draft" id="best"></div>
+      <button class="go" id="again" type="button">Three more emails</button>
+      <button class="plain" id="copy" type="button">Copy this email</button>
+      <p class="small"><a href="../../index.html#projects">Back to portfolio</a></p>
+    </div>
+  </main>
+
+  <script>
+    /* THE WORDS. Every blank has three levels: mild (1 sass), cheeky (2) and savage (3). One line per level is dealt each time. */
+    const MAILS = [
+      { kind: "boss", who: "Greg", role: "your boss", limit: 7, subject: "Big idea", body: "From Monday, all meetings are standing. On one leg. It builds alignment.",
+        lead: "As for the one leg,", lines: [["I'll happily give it a try."], ["my other leg has a conflict.", "I assume flamingos were consulted.", "my balance is as strong as this plan."], ["my knee has hired an attorney.", "this idea hasn't got one to stand on.", "I can't stand it. Literally."]],
+        perfect: "Greg replies: \"Love this energy.\" Everyone may keep both feet.", over: "Greg is reading your email to HR. On one leg." },
+      { kind: "boss", who: "Diane", role: "your boss", limit: 6, subject: "Chairs", body: "I read that sharks never stop moving. Please cancel the chairs.",
+        lead: "Regarding the sharks,", lines: [["I'll look into our options."], ["they also don't have a dental plan.", "was this a documentary or a dream?", "they also skip the quarterly report."], ["I've ordered you a tank. No refunds.", "even they would have kept the chairs.", "even sharks would circle back on this."]],
+        perfect: "Diane laughs out loud. The chairs live.", over: "A chair has been cancelled. Only yours." },
+      { kind: "boss", who: "Greg", role: "your boss", limit: 8, subject: "Quick one", body: "Can you make the logo louder? Not bigger. Louder. I need it in five minutes.",
+        lead: "As for the logo,", lines: [["I'll send some options shortly."], ["try holding it closer to your ear.", "it's shy. Give it a minute.", "I've asked it to use its outside voice."], ["it's screaming now. So is the design team.", "it heard you, and it wants a transfer.", "it has requested a quieter boss."]],
+        perfect: "Greg keeps the old logo and calls it brave.", over: "Greg got louder. The logo did not." },
+      { kind: "boss", who: "Diane", role: "your boss", limit: 7, subject: "Urgent: synergy", body: "We are out of synergy. Please bring some tomorrow. Enough for twelve.",
+        lead: "On the synergy,", lines: [["I'll see what I can gather."], ["the store only had leverage.", "is oat synergy all right?", "I found some behind the printer. It's expired."], ["I had plenty until this email.", "have you looked under all the pointless meetings?", "it left when you said \"synergy.\""]],
+        perfect: "Diane forwards it to the board as \"exactly the tone we need.\"", over: "You are now Head of Synergy. It is not a promotion." },
+      { kind: "hr", who: "HR", role: "Human Resources", limit: 5, subject: "Re: The incident", body: "Someone has been knighting interns with the office baguette. Witnesses describe you.",
+        lead: "Regarding the baguette,", lines: [["I'm glad to share my side."], ["the interns had earned it.", "it was ceremonial, and slightly stale.", "Sir Kevin of Marketing has no complaints."], ["please address me as Your Majesty.", "the crown does not answer to HR.", "you're just upset you weren't knighted."]],
+        perfect: "HR closes the case. You may keep the baguette.", over: "HR has booked a chat. Bring no bread." },
+      { kind: "hr", who: "HR", role: "Human Resources", limit: 6, subject: "Your desk plant", body: "Your plant has a badge, a calendar and two direct reports. Please explain.",
+        lead: "Regarding the plant,", lines: [["I'll update its paperwork today."], ["it has never missed a deadline.", "please go through its assistant.", "it's branching into management."], ["it's also interviewing for your job.", "it makes oxygen. What does HR make?", "it was thriving until it read your email."]],
+        perfect: "HR approves the plant's vacation days.", over: "The plant now reports to HR. So do you." },
+      { kind: "hr", who: "HR", role: "Human Resources", limit: 6, subject: "Dress code", body: "You came to the budget review as a medieval plague doctor. It was not Halloween.",
+        lead: "Regarding the outfit,", lines: [["I'll save it for October."], ["the budget did look unwell.", "the invite said business casualty.", "I heard the numbers were contagious."], ["even medieval medicine couldn't save that budget.", "I came dressed for this company's future.", "the budget died anyway. I did warn you."]],
+        perfect: "HR laughs. The mask gets its own coat hook.", over: "HR has booked a chat. No beak." },
+      { kind: "hr", who: "HR", role: "Human Resources", limit: 5, subject: "The microwave", body: "Someone microwaved a fish. It had your name on it. The fish, not the container.",
+        lead: "As for the fish,", lines: [["I'm sorry about the smell."], ["we were named after the same uncle.", "he was a very private fish.", "I'd like to hear his side first."], ["it had more charm than this investigation.", "it still smells better than this policy.", "it contributed more than most meetings do."]],
+        perfect: "HR sends its condolences to both of you.", over: "HR has opened a file. It smells." },
+      { kind: "other", who: "Todd", role: "Accounting", limit: 8, subject: "MY YOGURT", body: "Someone ate my yogurt. I have started dusting the fridge for prints.",
+        lead: "About the yogurt,", lines: [["I hope it turns up soon."], ["no comment. Lovely peach, though.", "it said it needed some space.", "have you questioned the oat milk?"], ["it expired two CEOs ago. I saved lives.", "it had more culture than this office.", "solve this one, then try your spreadsheets."]],
+        perfect: "Todd respects you now. You may borrow his spoon.", over: "Todd has escalated. Todd has a binder." },
+      { kind: "other", who: "IT Help Desk", role: "ticket 40,412", limit: 7, subject: "Your password", body: "Your password must now contain a haiku and one regret. It expires hourly.",
+        lead: "About the password,", lines: [["I'll change it right away."], ["I used up my regrets at lunch.", "my haiku needs two more weeks.", "my regret needs a special character."], ["my one regret is opening this ticket.", "even the hackers feel sorry for us.", "I am now locked out of caring."]],
+        perfect: "IT closes your ticket as \"fair enough.\"", over: "Your new password is 400 characters. Good luck." },
+      { kind: "other", who: "Brenda", role: "a client", limit: 5, subject: "Tiny tweak", body: "Love the website! Could it smell like cinnamon? My nephew says it's easy.",
+        lead: "About the cinnamon,", lines: [["I'll check what's possible."], ["the best we can offer is brown.", "have you tried baking near the laptop?", "smells are planned for version nine."], ["your nephew starts Monday. Good luck to him.", "the only thing that smells is this request.", "please enjoy the scent of my invoice."]],
+        perfect: "Brenda loves it. The nephew has been informed.", over: "Brenda has added her nephew to the call." },
+      { kind: "other", who: "Karl", role: "Sales", limit: 8, subject: "Remove me", body: "Please remove me from this thread. I started this thread. There are 412 of us.",
+        lead: "About this thread,", lines: [["I'll take you off right away."], ["nobody leaves. We have T-shirts now.", "we voted, and you're the treasurer.", "you replied-all to say that."], ["you are the thread now, Karl.", "please meet the consequences of your own email.", "412 of us would like to remove you too."]],
+        perfect: "412 people reply-all with applause.", over: "412 people have been asked for a statement." }
+    ];
+    const OPENERS = [
+      ["Thank you for reaching out.", "I hope your week is going well.", "Thanks for flagging this.", "I appreciate the heads-up."],
+      ["I read your email twice, for sport.", "Thank you for this email, I think.", "What a thing to receive before lunch.", "I've added this to my collection.",
+       "Bold of you to put this in writing.", "I had to sit down for this one.", "This email found me. I was hiding.", "Thanks for this. Was it on purpose?"],
+      ["I'm quoting this in my resignation letter.", "I've muted you on every platform I know.", "Your email has been framed as a warning.", "Even my out-of-office refused to answer this.",
+       "Per my last email: no.", "I've received spam with a stronger argument.", "This email aged me a full fiscal year.", "My coffee read this and quit."]
+    ];
+    const CLOSERS = [
+      ["Kind regards,", "Many thanks,", "All the best,", "Warmly,"],
+      ["Regards, but only technically,", "Yours until exactly 5:00 PM,", "Regards, at room temperature,", "Respectfully, mostly,",
+       "Cheers, I suppose,", "Best, or close to it,", "Sincerely, as my contract requires,", "With the legal minimum of warmth,"],
+      ["Sent from my last nerve,", "Regards revoked,", "Please lose this address,", "Already updating my resume,",
+       "Do not circle back,", "Unsubscribe,", "Yours never,", "May your printer always jam,"]
+    ];
+    /* What the button says when you have gone over the limit. The first time is always the first one. */
+    const OOPS = ["Damn...", "Well, damn.", "Welp.", "Worth it.", "Oh no. Oh well."];
+    const MEH = {
+      bland: ["They reply \"Great!\" Nobody learned anything.", "Perfectly polite. Perfectly forgotten.", "You were so agreeable, you're on a committee now."],
+      fine: ["They read it twice. They can't prove anything.", "They reply with one cautious thumbs up.", "Technically professional. They're squinting at it."]
+    };
+
+    /* THE RULES, kept apart from the drawing so they are easy to test and change */
+    function shuffle(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+    function makeRun() {
+      const openers = OPENERS.map(shuffle), closers = CLOSERS.map(shuffle), deal = (pile, n) => shuffle(pile.map((p, i) => ({ text: p[n], sass: i + 1 })));
+      const mails = shuffle(["boss", "hr", "other"]).map((kind, n) => {
+        const m = shuffle(MAILS.filter(x => x.kind === kind))[0];
+        return { ...m, hand: [deal(openers, n), shuffle(m.lines.map((pool, i) => ({ text: shuffle(pool)[0], sass: i + 1 }))), deal(closers, n)] };
+      });
+      return { mails, at: 0, picks: [], results: [] };
+    }
+    function judge(sass, limit) {
+      const tier = sass > limit ? "over" : sass === limit ? "perfect" : sass >= limit - 2 ? "fine" : "bland";
+      return { tier, points: tier === "over" ? 0 : sass };
+    }
+    function verdict(results) {
+      const got = results.reduce((a, r) => a + r.points, 0), most = results.reduce((a, r) => a + r.limit, 0), over = results.filter(r => r.tier === "over").length;
+      const [rank, story] = over === 3 ? ["Open to Work", "Three for three. Security is walking you out, and quoting you."] :
+        got === most ? ["Technically Perfect", "Three emails, right on the line. Lawyers will study these."] :
+        over ? ["On Thin Ice", "Some of it was art. Some of it is now an exhibit."] :
+        got >= most * 0.75 ? ["Professionally Petty", "Nobody can prove a thing. Everybody knows."] :
+        ["Painfully Polite", "Your emails were lovely. That was the problem."];
+      return { rank, story, got, most };
+    }
+
+    const $ = id => document.getElementById(id);
+    let run = null, stage = "start", changed = 0;   /* stage: start, pick, send, reply or end */
+    const sum = () => run.picks.reduce((a, p) => a + p.sass, 0);
+    const node = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
+    const cover = on => document.querySelectorAll("[data-behind]").forEach(el => { el.inert = on; });
+    /* An email as three lines of text, the way it would be sent */
+    const written = (m, p) => `Hi ${m.who},\n${p[0].text}\n${m.lead} ${p[1].text}\n${p[2].text}\nYou`;
+
+    function draw() {
+      const m = run.mails[run.at], n = run.picks.length, total = sum();
+      $("where").textContent = `Email ${run.at + 1} of 3`;
+      $("score").textContent = `Score ${run.results.reduce((a, r) => a + r.points, 0)}`;
+      $("face").textContent = m.who === "HR" || m.who.startsWith("IT") ? m.who.slice(0, 2) : m.who[0];
+      $("from").replaceChildren(m.who + " ", node("span", "", m.role)); $("subject").textContent = m.subject; $("body").textContent = m.body;
+      const empty = i => { const e = node("span", "blank" + (i === n ? " now" : "")); e.setAttribute("role", "img"); e.setAttribute("aria-label", "blank"); return e; };
+      const slot = i => i < n ? node("span", "fill" + (i === n - 1 ? " new" : ""), run.picks[i].text) : empty(i);
+      const line = (...parts) => { const p = node("p"); p.append(...parts); return p; };
+      $("draft").replaceChildren(line(`Hi ${m.who},`), line(slot(0)), line(m.lead + " ", slot(1)), line(slot(2)), line("You"));
+      $("pips").replaceChildren(...Array.from({ length: 9 }, (_, i) => node("i", (i < total ? "on " : "") + (i >= m.limit ? "past " : "") + (i === m.limit - 1 ? "edge" : ""))));
+      $("pips").setAttribute("aria-label", `Sass ${total}. Limit ${m.limit}.`);
+      $("limit").textContent = total > m.limit ? `${total - m.limit} over the limit. Oh no.` : `${total} of ${m.limit}, ${m.who === "IT Help Desk" ? "IT" : m.who}'s limit`;
+      $("done").hidden = stage !== "reply"; $("bubbles").hidden = stage === "reply";
+      if (stage === "reply") return;
+      if (n < 3) $("bubbles").replaceChildren(...m.hand[n].map((p, i) => { const b = node("button", "bubble", p.text); b.type = "button"; b.dataset.i = i; return b; }));
+      else { const oops = total > m.limit, b = node("button", "go", oops ? OOPS[run.results.filter(r => r.tier === "over").length ? 1 + (run.at + run.mails[0].subject.length) % (OOPS.length - 1) : 0] : "Send"); if (oops) b.append(node("small", "", " (send it anyway)")); b.type = "button"; b.id = "send"; $("bubbles").replaceChildren(b); }
+    }
+    function show(s) { stage = s; changed = performance.now(); draw(); }
+    /* Small screens: keep the line being written in view */
+    function follow() { const box = document.querySelector(".scroll"), line = $("draft").querySelector(".now") || $("draft").lastChild; box.scrollTop += Math.max(0, line.getBoundingClientRect().bottom + 8 - box.getBoundingClientRect().bottom); }
+    const focus = el => el && el.focus({ preventScroll: true });
+
+    function begin() {
+      run = makeRun(); $("start").hidden = $("end").hidden = true; cover(false);
+      open();
+    }
+    function open() {
+      const m = run.mails[run.at]; run.picks = []; show("pick"); document.querySelector(".scroll").scrollTop = 0;
+      $("live").textContent = `Email from ${m.who}, ${m.role}. ${m.subject}. ${m.body} Limit ${m.limit}. Pick an opening line.`;
+      focus($("bubbles").firstChild);
+    }
+    function pick(i) {
+      if (stage !== "pick") return;
+      const m = run.mails[run.at], p = m.hand[run.picks.length] && m.hand[run.picks.length][i];
+      if (!p) return;
+      run.picks.push(p); show(run.picks.length === 3 ? "send" : "pick"); follow();
+      $("live").textContent = `${p.text} Plus ${p.sass} sass. ${$("limit").textContent}. ${["", m.lead, "Pick a sign-off.", ""][run.picks.length]}`;
+      focus($("bubbles").firstChild);
+    }
+    function send() {
+      if (stage !== "send") return;
+      const m = run.mails[run.at], r = judge(sum(), m.limit), pool = MEH[r.tier];
+      run.results.push({ ...r, limit: m.limit, sass: sum(), mail: m, picks: run.picks }); show("reply");
+      $("stamp").textContent = { over: "OVER THE LINE", perfect: "ON THE LINE", fine: "GOT AWAY WITH IT", bland: "TOO NICE" }[r.tier];
+      $("stamp").className = r.tier; $("reply").textContent = m[r.tier] || pool[Math.random() * pool.length | 0];
+      $("next").textContent = run.at === 2 ? "See how it went" : "Next email";
+      $("live").textContent = `${$("stamp").textContent}. ${$("reply").textContent}`;
+      focus($("next"));
+    }
+    function next() {
+      if (stage !== "reply") return;
+      if (run.at < 2) { run.at++; return open(); }
+      stage = "end"; changed = performance.now();
+      const v = verdict(run.results), best = [...run.results].sort((a, b) => b.points / b.limit - a.points / a.limit || b.sass - a.sass)[0];
+      $("rank").textContent = v.rank; $("story").textContent = `${v.story} Score: ${v.got} of ${v.most}.`;
+      $("bestTitle").textContent = best.points ? `Your finest work, to ${best.mail.who}:` : `Exhibit A, to ${best.mail.who}:`;
+      $("best").textContent = written(best.mail, best.picks); $("copy").textContent = "Copy this email";
+      cover(true); $("end").hidden = false; $("end").scrollTop = 0; focus($("rank"));
+    }
+
+    /* A second tap right after the screen changes is an accident. Keys are not limited. */
+    const settled = e => e.detail === 0 && e.isTrusted || performance.now() - changed > 250;
+    $("go").addEventListener("click", begin);
+    $("again").addEventListener("click", e => { if (settled(e)) begin(); });
+    $("next").addEventListener("click", e => { if (settled(e)) next(); });
+    $("bubbles").addEventListener("click", e => {
+      const b = e.target.closest("button"); if (!b || !settled(e)) return;
+      b.id === "send" ? send() : pick(+b.dataset.i);
+    });
+    /* Holding Enter must not press the next button too */
+    addEventListener("keydown", e => { if (e.repeat && (e.key === "Enter" || e.key === " ") && e.target.closest && e.target.closest("button")) e.preventDefault(); });
+    addEventListener("keydown", e => { if (!e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && "123".includes(e.key) && e.key) pick(e.key - 1); });
+    $("copy").addEventListener("click", async () => {
+      try { await navigator.clipboard.writeText($("best").textContent); $("copy").textContent = "Copied. Send at your own risk."; }
+      catch { $("copy").textContent = "Could not copy. Probably for the best."; }
+      $("live").textContent = $("copy").textContent;
+    });
+    cover(true);
+  </script>
+</body>
+</html>
