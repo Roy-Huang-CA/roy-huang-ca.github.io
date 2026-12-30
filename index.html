@@ -5,6 +5,16 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Roy Huang | Marketing, data and AI projects</title>
   <meta name="description" content="Roy Huang is a marketing graduate in San Jose, CA who runs campaigns, measures results and builds AI tools.">
+  <!-- Link preview on LinkedIn, messages and so on -->
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://roy-huang-ca.github.io/">
+  <meta property="og:title" content="Roy Huang | Marketing, data and AI projects">
+  <meta property="og:description" content="Marketing graduate in San Jose, CA who runs campaigns, measures results and builds AI tools.">
+  <meta property="og:image" content="https://roy-huang-ca.github.io/preview.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Roy Huang. I run campaigns, measure them, and build AI tools for the work.">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Bricolage+Grotesque:wght@500;700&family=IBM+Plex+Mono:wght@500&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
@@ -16,9 +26,27 @@
       root.classList.add("js");
       if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
         root.classList.add("anim");
-        if (!location.hash) root.classList.add("has-boot", "boot-on");
+        /* The loading screen plays once per browser tab, and never on links to a section */
+        let seen = false;
+        try { seen = sessionStorage.getItem("introSeen") === "1"; } catch (e) {}
+        if (!location.hash && !seen) {
+          root.classList.add("has-boot", "boot-on");
+          try { sessionStorage.setItem("introSeen", "1"); } catch (e) {}
+        }
+        /* Gives the page back to keyboard users. Focus only moves if it was inside the loading screen. */
+        window.freePage = () => {
+          document.querySelectorAll("[inert]").forEach(el => { el.inert = false; });
+          if (!document.getElementById("boot").contains(document.activeElement)) return;
+          const h1 = document.querySelector(".intro h1");
+          h1.tabIndex = -1;
+          h1.focus({ preventScroll: true });
+        };
         /* Safety net: if the main script ever fails, show the page anyway */
-        setTimeout(() => { if (!window.siteReady) root.classList.remove("anim", "has-boot", "boot-on"); }, 5000);
+        setTimeout(() => {
+          if (window.siteReady && !root.classList.contains("boot-on")) return;
+          window.freePage();
+          root.classList.remove("anim", "has-boot", "boot-on");
+        }, 5000);
       }
     }
   </script>
@@ -73,7 +101,7 @@
     .top a { color: var(--cream); }
     .top a:focus-visible { outline-color: var(--gold); }
     .brand { display: inline-block; font: 400 1.25rem/1 "Audiowide", "Segoe UI", sans-serif; letter-spacing: 0.01em; text-transform: uppercase; white-space: nowrap; }
-    .top nav { display: flex; gap: 1.5rem; }
+    .top nav { display: flex; flex-wrap: wrap; gap: 0.5rem 1.25rem; }
 
     /* INTRO */
     .intro { padding-block: clamp(3rem, 9vw, 7rem) clamp(3rem, 7vw, 5rem); }
@@ -83,6 +111,7 @@
       font-size: clamp(2.4rem, 7vw, 4.75rem);
       letter-spacing: -0.025em;
     }
+    .intro h1:focus { outline: none; }
     .intro p { font-size: 1.2rem; color: var(--muted); }
 
     /* SECTIONS */
@@ -98,12 +127,22 @@
       padding-top: 2.75rem;
     }
     .when { color: var(--muted); }
+    .lead { margin: 0.75rem 0 0; color: var(--muted); }
+
+    /* GAMES: the list takes no space until it has a game in it */
+    .games { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 17rem), 1fr)); gap: 1rem; margin: 2.75rem 0 0; padding: 0; list-style: none; }
+    .games:empty { display: none; }
+    .games a { display: block; height: 100%; padding: 1.25rem; border: 1px solid var(--line); border-radius: 0.5rem; background: var(--raised); color: var(--text); text-decoration: none; }
+    .games a:hover { border-color: var(--accent); }
+    .games h3 { margin-bottom: 0.5rem; color: var(--accent); }
+    .games p { margin: 0; }
 
     /* RESULTS CHART */
     .chart { max-width: 40rem; margin: 1.75rem 0 0; }
     .row { margin-bottom: 1rem; }
     .label { display: flex; justify-content: space-between; gap: 1rem; }
     .label b { font-variant-numeric: tabular-nums; }
+    .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
     .bar { height: 1rem; background: var(--bar); }
     figcaption { color: var(--muted); font-size: 0.9375rem; }
 
@@ -162,7 +201,7 @@
     }
 
     /* EFFECT 4: assistant demo */
-    html:not(.js) .demo { display: none; }
+    html:not(.demo-ready) .demo { display: none; }
     .demo { max-width: 40rem; margin-top: 1.75rem; }
     .asks { display: flex; flex-wrap: wrap; gap: 0.5rem; margin-bottom: 1.5rem; }
     .asks button {
@@ -209,8 +248,8 @@
     .boot .ititle { font-family: "Audiowide", "Segoe UI", sans-serif; line-height: 1; letter-spacing: .01em; text-transform: uppercase; white-space: nowrap; color: var(--fg); transform-origin: 0 0; animation: titleIn .7s cubic-bezier(.2,.8,.2,1) .15s both; }
     .boot .glitch { position: relative; display: inline-block; color: var(--gold); transition: color .8s; }
     .boot .glitch::before, .boot .glitch::after { content: attr(data-text); position: absolute; left: 0; top: 0; opacity: 0; text-shadow: none; }
-    .boot .glitch::before { color: var(--fg); animation: glA 1.5s steps(1) infinite; }
-    .boot .glitch::after { color: var(--danger); animation: glB 1.5s steps(1) infinite; }
+    .boot .glitch::before { color: var(--fg); animation: glA 1s steps(1) infinite; }
+    .boot .glitch::after { color: var(--danger); animation: glB 1s steps(1) infinite; }
     .boot.out .ititle, .boot.out .glitch { color: var(--cream); }
     .boot.out .glitch::before, .boot.out .glitch::after { display: none; }
     @keyframes glA { 0%, 86%, 100% { opacity: 0; transform: none; clip-path: none; } 87% { opacity: .85; transform: translate(-3px,-1px); clip-path: inset(8% 0 58% 0); } 89% { opacity: .85; transform: translate(3px,0); clip-path: inset(62% 0 6% 0); } 91% { opacity: .7; transform: translate(-2px,1px); clip-path: inset(34% 0 40% 0); } 93% { opacity: 0; } }
@@ -240,7 +279,15 @@
       .node { padding-inline: 0.65rem; }
       dd { margin-bottom: 1rem; }
     }
-    @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+    /* Very narrow screens or very large text: stack the demo and drop the lines */
+    @media (max-width: 22rem) {
+      .map { grid-template-columns: 1fr; gap: 1rem; }
+      .map svg { visibility: hidden; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation: none !important; transition: none !important; }
+    }
   </style>
 </head>
 
@@ -260,6 +307,7 @@
   <nav class="tabs" aria-label="Sections">
     <a href="#top">Intro</a>
     <a href="#work">Work</a>
+    <a href="#projects">Projects</a>
     <a href="#background">Background</a>
     <a href="#contact">Contact</a>
   </nav>
@@ -268,6 +316,7 @@
     <strong class="brand" id="brand">Roy Huang</strong>
     <nav aria-label="Main">
       <a href="#work">Work</a>
+      <a href="#projects">Projects</a>
       <a href="#background">Background</a>
       <a href="#contact">Contact</a>
     </nav>
@@ -282,39 +331,56 @@
     <section id="work">
       <h2>Selected work</h2>
 
-      <!-- PROJECT 1 -->
+      <!-- WORK 1 -->
       <article class="project">
         <div class="when">Aug. to Dec. 2025</div>
         <div>
-          <h3>Instagram and Facebook campaign for a local business</h3>
-          <p>I coordinated a 4-person team that planned and ran a paid and organic campaign for a local business client. I owned the content calendar, wrote captions, designed graphics, and reported results to the client.</p>
-          <p>We researched competitors and audience segments first, then adjusted formats, hashtags and posting times based on what the platform data showed.</p>
+          <h3>Instagram campaign for a local business</h3>
+          <p><b>Instagram reach grew 224% from Nov. 6 to Nov. 30, 2025, compared with the 25 days before.</b> We reached 120 accounts and got 1,880 views, spending $35 to boost posts.</p>
+          <p>I coordinated a 4-person student team that planned and ran a paid and organic campaign for a real local business as part of a class. I owned the content calendar, wrote captions, designed graphics, and reported results to the client.</p>
+          <p>We researched competitors, audience segments and peak posting days first, then adjusted formats and hashtags based on what the platform data showed.</p>
+          <p>We also ran an A/B test of two static posts. We expected seasonal recipe ideas to win, but honeybee facts got more views, 169 to 147. Reels got less engagement than we expected, so we finished with more static posts.</p>
 
-          <!-- Bar widths are each result divided by the largest one (224) -->
+          <!-- Bar widths are each result divided by the largest one (224.3) -->
           <figure class="chart">
             <div class="row">
-              <div class="label"><span>Reach</span><b>+224%</b></div>
+              <div class="label"><span>Reach</span><b>+224.3%</b></div>
               <div class="bar" style="width: 100%"></div>
             </div>
             <div class="row">
-              <div class="label"><span>Account views</span><b>+135%</b></div>
-              <div class="bar" style="width: 60.3%"></div>
+              <div class="label"><span>Views</span><b>+135.9%</b></div>
+              <div class="bar" style="width: 60.6%"></div>
             </div>
             <div class="row">
               <div class="label"><span>Profile visits</span><b>+65.5%</b></div>
               <div class="bar" style="width: 29.2%"></div>
             </div>
-            <figcaption>Increase during the campaign, Nov. 6 to Nov. 30, 2025. Source: Meta Business Analytics.</figcaption>
+            <figcaption>Instagram results for Nov. 6 to Nov. 30, 2025, compared with Oct. 12 to Nov. 5. Source: Meta Business Analytics.</figcaption>
           </figure>
         </div>
       </article>
 
-      <!-- PROJECT 2 -->
+      <!-- WORK 2 -->
+      <article class="project">
+        <div class="when">2024 to Present</div>
+        <div>
+          <h3>Consumer research and launch planning for new products</h3>
+          <p>In independent academic and applied projects, I developed go-to-market plans for consumer products using a stage-gate process, where an idea has to earn its way to the next step. I ran empathy interviews to find unmet needs and researched the market and competitors.</p>
+          <p>I also analyzed concept-test data on purchase intent, relevance and uniqueness, then turned it into go or no-go recommendations and pitch decks.</p>
+        </div>
+      </article>
+    </section>
+
+    <section id="projects">
+      <h2>Projects</h2>
+      <p class="lead">Things I build for myself, to learn or for fun.</p>
+
+      <!-- AI ASSISTANT -->
       <article class="project">
         <div class="when">2024 to Present</div>
         <div>
           <h3>A personal AI assistant that remembers its work</h3>
-          <p>Long AI chats kept losing context, and explaining everything again wasted time and tokens. I designed a multi-agent system in Claude Cowork/Code to fix that.</p>
+          <p>I started researching AI workflows and automation in late 2024. Long AI chats kept losing context, and explaining everything again wasted time and tokens, so I later designed a multi-agent system in Claude Cowork/Code to fix that.</p>
           <p>Written memory files hold the facts and decisions. Each type of task, such as email drafting or record tracking, has its own workspace and instructions, and requests are routed to the right one.</p>
 
           <!-- DEMO: the requests and answers are in the script at the bottom -->
@@ -332,15 +398,13 @@
         </div>
       </article>
 
-      <!-- PROJECT 3 -->
-      <article class="project">
-        <div class="when">2024 to Present</div>
-        <div>
-          <h3>Consumer research for new product launches</h3>
-          <p>I developed go-to-market plans for consumer products using a stage-gate process, where an idea has to earn its way to the next step. I ran empathy interviews to find unmet needs and researched the market and competitors.</p>
-          <p>I also analyzed concept-test data on purchase intent, relevance and uniqueness, then turned it into go or no-go recommendations and pitch decks.</p>
-        </div>
-      </article>
+      <!-- GAMES AND SMALL BUILDS: copy one block per game, inside this list. Each game lives in its own folder, games/name/
+      <li><a href="games/name/">
+        <h3>Game title</h3>
+        <p>One sentence on what you do in it.</p>
+      </a></li>
+      -->
+      <ul class="games"></ul>
     </section>
 
     <section id="background">
@@ -380,8 +444,12 @@
 
     /* EFFECT 1: numbers count up the first time the chart is seen */
     const chart = document.querySelector(".chart");
-    const countUp = el => {
-      const end = parseFloat(el.textContent.replace("+", ""));
+    const countUp = box => {
+      /* Screen readers get the final number; only the visible copy counts up */
+      const final = box.textContent, end = parseFloat(final.replace("+", ""));
+      const el = document.createElement("span"), real = document.createElement("span");
+      el.setAttribute("aria-hidden", "true"); real.className = "sr"; real.textContent = final;
+      box.replaceChildren(el, real);
       const places = Number.isInteger(end) ? 0 : 1;
       const start = performance.now();
       const step = now => {
@@ -483,6 +551,7 @@
       };
       requestAnimationFrame(step);
     }
+    root.classList.add("demo-ready"); /* the demo stays hidden if anything above failed */
     drawWires();
     if (moving) onSeen($("map"), () => { if (active < 0) send(0); }); else send(0);
 
@@ -490,6 +559,9 @@
     const goIn = () => root.classList.add("go-in");
     if (root.classList.contains("has-boot")) {
       const boot = $("boot"), it = $("ititle"), brand = $("brand");
+      /* Keyboard users can't reach the page behind the loading screen while it plays */
+      const behind = document.querySelectorAll(".tabs, .top, main");
+      behind.forEach(el => { el.inert = true; });
       try { history.scrollRestoration = "manual"; } catch (e) {}
       scrollTo({ top: 0, behavior: "instant" });
       let flipped = false, n = 0;
@@ -504,13 +576,13 @@
       const type = (el, txt) => {
         txt = txt.toUpperCase(); let k = 0; clearInterval(el._t); el.textContent = "";
         el._t = setInterval(() => {
-          k++; const c = k >> 1;
+          const c = ++k;
           if (c >= txt.length) { clearInterval(el._t); el.textContent = txt; return; }
           el.textContent = txt.slice(0, c) + CH[Math.random() * CH.length | 0];
         }, 22);
       };
-      setTimeout(() => { if (flipped) return; type($("tagA"), "Portfolio"); type($("tagB"), "San Jose, CA"); }, 200);
-      setTimeout(() => { if (flipped) return; boot.classList.add("swap"); type($("tagA"), "Marketing + data"); type($("tagB"), "AI projects"); }, 1000);
+      setTimeout(() => { if (flipped) return; type($("tagA"), "Portfolio"); type($("tagB"), "San Jose, CA"); }, 100);
+      setTimeout(() => { if (flipped) return; boot.classList.add("swap"); type($("tagA"), "Marketing + data"); type($("tagB"), "AI projects"); }, 550);
       const flip = () => {
         if (flipped) return;
         flipped = true; clearInterval(timer);
@@ -518,20 +590,24 @@
         it.style.animation = "none";
         const a = it.getBoundingClientRect(), b = brand.getBoundingClientRect();
         const s = parseFloat(getComputedStyle(brand).fontSize) / parseFloat(getComputedStyle(it).fontSize);
-        it.style.transition = "transform .95s cubic-bezier(.7,0,.2,1), color .8s";
+        it.style.transition = "transform .8s cubic-bezier(.7,0,.2,1), color .8s";
         requestAnimationFrame(() => { it.style.transform = `translate(${(b.left - a.left).toFixed(1)}px,${(b.top - a.top).toFixed(1)}px) scale(${s.toFixed(4)})`; });
         boot.classList.add("out");
-        setTimeout(goIn, 350);
-        setTimeout(() => { root.classList.remove("boot-on"); boot.hidden = true; }, 1000);
+        window.freePage();
+        setTimeout(goIn, 300);
+        setTimeout(() => {
+          root.classList.remove("boot-on");
+          boot.hidden = true;
+        }, 850);
       };
       const timer = setInterval(() => {
-        n = Math.min(100, n + 2 + Math.random() * 4 | 0);
+        n = Math.min(100, n + 4 + Math.random() * 5 | 0);
         $("pct").textContent = String(n).padStart(3, "0"); $("ibar").style.width = n + "%";
-        if (n >= 100) { clearInterval(timer); setTimeout(flip, Math.max(250, 1900 - (Date.now() - t0))); }
+        if (n >= 100) { clearInterval(timer); setTimeout(flip, Math.max(100, 1050 - (Date.now() - t0))); }
       }, 45);
       boot.addEventListener("click", flip);
       addEventListener("keydown", e => { if (e.key === "Escape") flip(); });
-      setTimeout(flip, 4000);
+      setTimeout(flip, 3000);
     } else goIn();
     window.siteReady = true;
   </script>
