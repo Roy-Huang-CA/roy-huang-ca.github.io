@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Post Lab | A one-minute game by Roy Huang</title>
+  <meta name="description" content="Guess which social post won, learn why, then build one that beats it.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@500;700&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      color-scheme: light;
+      --page: #cfc1a5;
+      --raised: #d9ccb2;
+      --card: #f4ead6;
+      --text: #1c1a18;
+      --muted: #4b4742;
+      --line: rgba(28, 26, 24, 0.32);
+      --accent: #5b3d24;
+      --red: #8e1a17;
+      --dark: #3b2716;
+      --cream: #f4ead6;
+      --gold: #d8b26a;
+      --green: #3f5a2a;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; min-height: 100dvh; display: grid; place-items: center; background: var(--page); color: var(--text); font: 1rem/1.4 "Instrument Sans", Arial, sans-serif; }
+    h1 { margin: 0; font: 700 1.75rem/1.1 "Bricolage Grotesque", Arial, sans-serif; letter-spacing: -0.02em; text-wrap: balance; }
+    h1:focus { outline: none; }
+    p { margin: 0; }
+    button { font: inherit; color: inherit; cursor: pointer; touch-action: manipulation; }
+    a { color: var(--accent); }
+    :focus-visible { outline: 3px solid var(--text); outline-offset: 2px; }
+    .small { color: var(--muted); font-size: 0.9375rem; }
+
+    .lab { display: flex; flex-direction: column; width: 100%; max-width: 36rem; min-height: 100dvh; background: var(--raised); }
+    @media (min-width: 38rem) and (min-height: 46rem) {
+      .lab { min-height: 44rem; border: 10px solid var(--dark); border-radius: 2rem; overflow: hidden; }
+    }
+    .top { display: flex; justify-content: space-between; gap: 1rem; padding: 0.7rem 1rem; background: var(--dark); color: var(--cream); font-weight: 600; }
+    .screen { flex: 1; display: flex; flex-direction: column; gap: 0.8rem; padding: 1rem; }
+    .screen.mid { justify-content: center; gap: 1rem; padding: 1.5rem; }
+    .mid h1 { font-size: 2.5rem; }
+
+    .go { min-height: 3.25rem; padding: 0 1.25rem; border: 0; border-radius: 0.6rem; background: var(--dark); color: var(--gold); font-size: 1.125rem; font-weight: 600; }
+    .go:hover { background: var(--accent); color: var(--cream); }
+    .go:disabled { background: none; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); cursor: not-allowed; }
+    .go.plain { background: none; color: var(--dark); box-shadow: inset 0 0 0 2px var(--dark); }
+    .go.plain:hover { background: var(--card); }
+    .rules { display: grid; gap: 0.6rem; margin: 0; }
+    .rules div { display: grid; grid-template-columns: 4.5rem 1fr; gap: 0.75rem; }
+    .rules dt { font-weight: 600; color: var(--red); }
+    .rules dd { margin: 0; }
+
+    /* POSTS */
+    .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0.7rem; }
+    .post { display: flex; flex-direction: column; width: 100%; padding: 0; border: 3px solid transparent; border-radius: 0.75rem; background: var(--card); text-align: left; overflow: hidden; }
+    button.post:hover { border-color: var(--accent); }
+    .post.won { border-color: var(--green); }
+    .post svg { display: block; width: 100%; height: auto; }
+    .copy { flex: 1; display: grid; align-content: start; gap: 0.35rem; padding: 0.6rem 0.65rem 0.7rem; line-height: 1.25; }
+    .copy b { font-size: 1.0625rem; overflow-wrap: anywhere; }
+    .tally { padding: 0.5rem 0.65rem; background: rgba(28, 26, 24, 0.12); font-size: 0.9375rem; }
+    .won .tally { background: var(--green); color: var(--cream); }
+    .tally strong { font-size: 1.375rem; font-variant-numeric: tabular-nums; }
+    .note { padding: 0.8rem 0.9rem; border-radius: 0.75rem; background: var(--card); }
+    .note b { display: block; font-size: 1.125rem; }
+
+    /* BUILDER */
+    .post.wide { display: grid; grid-template-columns: 42% 1fr; align-items: center; }
+    .blank { color: var(--muted); font-weight: 400; }
+    .wide .empty { aspect-ratio: 4 / 3; display: grid; place-items: center; background: rgba(28, 26, 24, 0.1); color: var(--muted); }
+    .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
+    .tabs button { min-height: 2.75rem; padding: 0; border: 1px solid var(--dark); border-radius: 0.5rem; background: none; font-weight: 600; }
+    .tabs [aria-current="step"] { background: var(--dark); color: var(--cream); }
+    .opts { display: grid; gap: 0.45rem; }
+    .opts.pics { grid-template-columns: repeat(3, 1fr); }
+    .opt { min-height: 3rem; padding: 0.4rem 2.4rem 0.4rem 0.8rem; border: 3px solid transparent; border-radius: 0.6rem; background: var(--card); text-align: left; line-height: 1.25; }
+    .pics .opt { padding: 0; overflow: hidden; }
+    .opt svg { display: block; width: 100%; height: auto; }
+    .opt:hover { border-color: var(--accent); }
+    .opt[aria-pressed="true"] { position: relative; border-color: var(--green); }
+    .opt[aria-pressed="true"]::after { content: "\2713" / ""; position: absolute; right: 0.4rem; top: 0.35rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--green); color: var(--cream); font-weight: 600; text-align: center; line-height: 1.5rem; }
+
+    .goal { padding-left: 0.75rem; border-left: 4px solid var(--red); }
+    .goal b { display: block; color: var(--red); font-size: 1.25rem; line-height: 1.2; }
+
+    /* RESULTS */
+    .bars { display: grid; gap: 0.7rem; margin: 0; }
+    .bars dt { display: flex; justify-content: space-between; gap: 1rem; margin-bottom: 0.25rem; }
+    .bars dd { margin: 0; height: 1.5rem; border-radius: 0.3rem; background: rgba(28, 26, 24, 0.12); overflow: hidden; }
+    .bars i { display: block; height: 100%; background: var(--accent); transform-origin: left; }
+    .bars .win i { background: var(--green); }
+    #answer { display: grid; gap: 0.5rem; }
+    .stats { display: grid; gap: 0.5rem; margin: 0; }
+    .stats div { display: flex; justify-content: space-between; gap: 1rem; padding-bottom: 0.5rem; border-bottom: 1px solid var(--line); }
+    .stats dd { margin: 0; font-weight: 600; text-align: right; }
+    .keys { display: none; }
+    @media (hover: hover) and (pointer: fine) { .keys { display: block; } }
+    @media (max-width: 21rem) { .screen { padding: 0.75rem; } .pair { gap: 0.5rem; } }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .bars i { animation: grow 0.6s cubic-bezier(.2, .8, .2, 1); }
+      .tally { animation: rise 0.25s cubic-bezier(.2, .8, .2, 1); }
+      @keyframes grow { from { transform: scaleX(0); } }
+      @keyframes rise { from { transform: translateY(0.6rem); opacity: 0; } }
+    }
+  </style>
+</head>
+<body>
+  <main class="lab">
+    <div class="top"><span>Post Lab</span><span id="step"></span></div>
+    <div class="screen mid" id="screen">
+      <h1 tabindex="-1">Post Lab</h1>
+      <p>You run the posts for <b>Crumb Bureau</b>, a bakery that takes toast too seriously.</p>
+      <dl class="rules">
+        <div><dt>Guess</dt><dd>which post won. Three quick tests.</dd></div>
+        <div><dt>Build</dt><dd>a post that beats a winner.</dd></div>
+        <div><dt>Improve</dt><dd>it by changing one thing.</dd></div>
+      </dl>
+      <button class="go" id="go" type="button">Open the lab</button>
+      <p class="small">About a minute, no timer. The bakery and its numbers are made up. The last guess is a real test. <a href="../../index.html#projects">Back to portfolio</a></p>
+    </div>
+  </main>
+
+  <script>
+    /* PICTURES: small drawings, so there is nothing to download */
+    const slice = (x, y, s, fill, crust, more = "") => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-26-8C-40-12-36-36-18-36H18C36-36 40-12 26-8V28Q26 34 20 34H-20Q-26 34-26 28Z" fill="${fill}" stroke="${crust}" stroke-width="6" stroke-linejoin="round"/>${more}</g>`;
+    const face = (mouth, c = "#3b2716") => `<g fill="none" stroke="${c}" stroke-width="3.5" stroke-linecap="round"><path d="M-10-8v3M10-8v3"/><path d="${mouth}"/></g>`;
+    const label = (x, y, t, size = 16, fill = "#3b2716") => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Bricolage Grotesque, Arial, sans-serif" font-weight="700" font-size="${size}" fill="${fill}">${t}</text>`;
+    const rows = list => list.map((c, i) => `<circle cx="34" cy="${32 + i * 28}" r="10" fill="#8e1a17"/>${label(34, 37 + i * 28, i + 1, 14, "#f4ead6")}<rect x="54" y="${26 + i * 28}" width="${c}" height="12" rx="3" fill="#a98a5c"/>`).join("");
+    const PICS = {
+      loaf: ["a perfect loaf of bread", "#b98a4a", `<rect x="18" y="86" width="124" height="10" rx="4" fill="#5b3d24"/><path d="M30 86C20 48 50 36 80 36s60 12 50 50Z" fill="#8a5426"/><path d="M52 48l10 20M76 43l10 22M100 46l8 20" stroke="#e7c48c" stroke-width="6" stroke-linecap="round"/>`],
+      logo: ["the bakery's logo", "#3b2716", `<circle cx="80" cy="60" r="40" fill="none" stroke="#d8b26a" stroke-width="4"/>${label(80, 72, "CB", 34, "#d8b26a")}`],
+      plain: ["one plain slice of bread", "#d8b26a", slice(80, 62, 1.25, "#f4e2bd", "#8a5426")],
+      burnt: ["badly burnt toast with a sad face", "#c98f5a", slice(80, 74, 1.05, "#2b211b", "#14100d", face("M-9 12Q0 3 9 12", "#f4ead6")) + `<path d="M58 28q-7-8 0-14t0-12M80 26q-7-8 0-14t0-12M102 28q-7-8 0-14t0-12" fill="none" stroke="#4b4742" stroke-width="4" stroke-linecap="round"/>`],
+      shades: ["four slices from pale to burnt, numbered 1 to 4", "#6b7a4a", [["#f7e8c8", "#c79a5e"], ["#dba65c", "#8a5426"], ["#8a5426", "#5b3416"], ["#2b211b", "#14100d"]].map((c, i) => slice(23 + i * 38, 50, 0.44, ...c) + label(23 + i * 38, 98, i + 1, 20, "#f4ead6")).join("")],
+      steps: ["a three-step guide", "#8e6b3d", `<rect x="14" y="10" width="132" height="100" rx="6" fill="#f4ead6"/>${rows([78, 60, 70])}`],
+      cat: ["a cat stealing a slice of toast", "#7d8a63", `<path d="M44 56L46 14 70 32H90L114 14 116 56C116 88 100 98 80 98S44 88 44 56Z" fill="#33291f"/><ellipse cx="64" cy="54" rx="7" ry="9" fill="#d8b26a"/><ellipse cx="96" cy="54" rx="7" ry="9" fill="#d8b26a"/><path d="M64 48v12M96 48v12" stroke="#14100d" stroke-width="4"/>${slice(80, 92, 0.55, "#e8bb74", "#8a5426")}<path d="M75 68h10l-5 6Z" fill="#c9877a"/>`],
+      split: ["buttered toast next to toast with jam", "#a9663f", slice(44, 62, 0.9, "#e8bb74", "#8a5426", `<rect x="-11" y="-12" width="22" height="18" rx="3" fill="#fbe58a"/>`) + slice(116, 62, 0.9, "#e8bb74", "#8a5426", `<path d="M-15-14Q0-24 15-12T10 16Q-4 22-14 12T-15-14Z" fill="#8e1a17"/>`)],
+      moon: ["toast glowing under a night sky", "#26303c", `<circle cx="126" cy="28" r="14" fill="#f4e2bd"/><circle cx="120" cy="24" r="12" fill="#26303c"/><circle cx="30" cy="26" r="2" fill="#f4e2bd"/><circle cx="60" cy="16" r="2" fill="#f4e2bd"/><circle cx="24" cy="72" r="2" fill="#f4e2bd"/>` + slice(80, 72, 1, "#e8bb74", "#8a5426", face("M-8 8Q0 15 8 8"))],
+      googly: ["a lumpy loaf with googly eyes", "#93a07a", `<path d="M26 92C14 60 40 62 44 44S84 22 98 42s44 14 36 50Z" fill="#a4692f"/><circle cx="66" cy="62" r="13" fill="#fff"/><circle cx="98" cy="58" r="16" fill="#fff"/><circle cx="70" cy="66" r="6" fill="#1c1a18"/><circle cx="92" cy="54" r="7" fill="#1c1a18"/>`],
+      hotdog: ["a hot dog", "#b3452f", `<rect x="22" y="40" width="116" height="24" rx="12" fill="#e0a659"/><rect x="12" y="50" width="136" height="22" rx="11" fill="#7a2f1c"/><rect x="22" y="62" width="116" height="26" rx="13" fill="#c98a42"/><path d="M26 60q9-9 18 0t18 0 18 0 18 0 18 0 18 0" fill="none" stroke="#fbd34d" stroke-width="5" stroke-linecap="round"/>`],
+      clock: ["a baking timeline with four times on it", "#8a7048", `<rect x="12" y="12" width="136" height="96" rx="6" fill="#f4ead6"/><path d="M28 72H132" stroke="#8e1a17" stroke-width="5"/>${[["8", 30], ["12", 63], ["4", 96], ["9", 130]].map(([t, x]) => `<circle cx="${x}" cy="72" r="8" fill="#8e1a17"/>${label(x, 48, t, 18)}`).join("")}`],
+      chart: ["a chart matching breads to spreads", "#5f7050", `<rect x="16" y="12" width="128" height="96" rx="6" fill="#f4ead6"/><path d="M58 12V108M101 12V108M16 44H144M16 76H144" stroke="#a98a5c" stroke-width="3"/>${slice(37, 30, 0.28, "#e8bb74", "#8a5426")}${slice(37, 62, 0.28, "#8a5426", "#5b3416")}${slice(37, 94, 0.28, "#f7e8c8", "#c79a5e")}<circle cx="80" cy="60" r="9" fill="#8e1a17"/><circle cx="123" cy="28" r="9" fill="#d8a62f"/><circle cx="123" cy="92" r="9" fill="#d8a62f"/>`],
+      crumbs: ["an empty plate with a few crumbs", "#7a5a66", `<ellipse cx="80" cy="64" rx="60" ry="38" fill="#f4ead6"/><ellipse cx="80" cy="62" rx="40" ry="23" fill="#e3d5b8"/><g fill="#8a5426"><circle cx="66" cy="60" r="4"/><circle cx="82" cy="70" r="3"/><circle cx="96" cy="58" r="5"/><circle cx="78" cy="54" r="2"/></g>`],
+      flat: ["a flat loaf next to a tall one", "#a07a4a", `<path d="M14 86q2-14 26-14t26 14Z" fill="#8a5426"/><path d="M72 66h18m-7-8 8 8-8 8" fill="none" stroke="#8e1a17" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M98 86C92 44 104 32 122 32s30 12 24 54Z" fill="#8a5426"/><path d="M112 48l6 14M128 46l6 14" stroke="#e7c48c" stroke-width="5" stroke-linecap="round"/><rect x="10" y="86" width="140" height="8" rx="4" fill="#5b3d24"/>`],
+      soup: ["a bowl of soup with bread on the side", "#6d4a3a", `<ellipse cx="68" cy="58" rx="50" ry="16" fill="#f4ead6"/><ellipse cx="68" cy="58" rx="41" ry="11" fill="#c0602a"/><path d="M18 60C20 90 44 100 68 100S116 90 118 60C110 80 26 80 18 60Z" fill="#f4ead6"/><path d="M52 38q-6-7 0-13M72 38q-6-7 0-13" fill="none" stroke="#f4ead6" stroke-width="4" stroke-linecap="round"/>${slice(132, 76, 0.45, "#e8bb74", "#8a5426")}`],
+      bagel: ["a bagel with a dotted cutting line", "#5f7050", `<ellipse cx="80" cy="60" rx="46" ry="34" fill="#c98a42"/><ellipse cx="80" cy="56" rx="14" ry="9" fill="#5f7050"/><g fill="#f4ead6"><circle cx="50" cy="48" r="2"/><circle cx="60" cy="40" r="2"/><circle cx="98" cy="38" r="2"/><circle cx="110" cy="50" r="2"/><circle cx="78" cy="36" r="2"/></g><path d="M14 72H146" stroke="#8e1a17" stroke-width="5" stroke-dasharray="9 7"/>`],
+      bite: ["toast with one enormous bite missing", "#c98f5a", slice(80, 62, 1.25, "#e8bb74", "#8a5426") + `<g fill="#c98f5a"><circle cx="112" cy="38" r="19"/><circle cx="122" cy="60" r="19"/><circle cx="104" cy="56" r="14"/></g><g fill="#8a5426"><circle cx="128" cy="86" r="3"/><circle cx="138" cy="96" r="2"/><circle cx="122" cy="98" r="2"/></g>`],
+      dog: ["a hopeful dog staring at you", "#7f95a0", `<path d="M46 44C24 40 20 74 34 84 46 82 50 62 52 50ZM114 44c22-4 26 30 12 40-12-2-16-22-18-34Z" fill="#6b4426"/><path d="M46 56C46 30 62 22 80 22s34 8 34 34c0 34-14 48-34 48S46 90 46 56Z" fill="#c98a42"/><circle cx="66" cy="54" r="6" fill="#1c1a18"/><circle cx="94" cy="54" r="6" fill="#1c1a18"/><circle cx="68" cy="52" r="2" fill="#fff"/><circle cx="96" cy="52" r="2" fill="#fff"/><path d="M74 88h12v8q-6 8-12 0Z" fill="#c9877a"/><ellipse cx="80" cy="72" rx="9" ry="6" fill="#1c1a18"/><path d="M80 78q-2 10-12 8M80 78q2 10 12 8" fill="none" stroke="#1c1a18" stroke-width="3" stroke-linecap="round"/>`],
+      toaster: ["a toaster with a dial", "#8e4a3a", `<g>${slice(62, 40, 0.6, "#e8bb74", "#8a5426")}${slice(98, 40, 0.6, "#e8bb74", "#8a5426")}</g><rect x="28" y="46" width="104" height="54" rx="12" fill="#d9d4c8"/><rect x="38" y="100" width="14" height="6" fill="#1c1a18"/><rect x="108" y="100" width="14" height="6" fill="#1c1a18"/><circle cx="80" cy="76" r="15" fill="#3b2716"/><path d="M80 76l8-9" stroke="#d8b26a" stroke-width="4" stroke-linecap="round"/>`],
+      cuts: ["one toast cut in rectangles and one in triangles", "#6b7a4a", slice(44, 62, 0.9, "#e8bb74", "#8a5426", '<path d="M0-34V34" stroke="#6b7a4a" stroke-width="7"/>') + slice(116, 62, 0.9, "#e8bb74", "#8a5426", '<path d="M-28-30L28 32" stroke="#6b7a4a" stroke-width="7"/>')],
+      blank: ["toast with a question mark on it", "#26303c", slice(80, 62, 1.25, "#f4e2bd", "#8a5426") + label(80, 82, "?", 54, "#8e1a17")],
+      mascots: ["two mascots, a baguette A and a croissant B", "#d8b26a", `<rect x="34" y="12" width="26" height="74" rx="13" fill="#c98a42"/><path d="M38 30l18 6M38 66l18 6" stroke="#f4e2bd" stroke-width="4"/><circle cx="42" cy="48" r="3" fill="#1c1a18"/><circle cx="52" cy="48" r="3" fill="#1c1a18"/><path d="M42 56q5 5 10 0" fill="none" stroke="#1c1a18" stroke-width="3" stroke-linecap="round"/><path d="M80 82C76 48 94 32 112 32S148 48 144 82C136 82 132 66 112 66S88 82 80 82Z" fill="#a4692f"/><path d="M98 36l4 30M126 36l-4 30" stroke="#7a4a1e" stroke-width="3"/><circle cx="107" cy="48" r="3" fill="#1c1a18"/><circle cx="117" cy="48" r="3" fill="#1c1a18"/><path d="M107 55q5 5 10 0" fill="none" stroke="#1c1a18" stroke-width="3" stroke-linecap="round"/>${label(47, 108, "A", 20)}${label(112, 108, "B", 20)}`],
+      sandwich: ["an ordinary sandwich", "#7d8a63", `<path d="M30 52Q30 30 80 30t50 22Z" fill="#c98a42"/><path d="M26 54q9 10 18 0t18 0 18 0 18 0 18 0 18 0v8H26Z" fill="#3f5a2a"/><rect x="28" y="62" width="104" height="8" fill="#c0392b"/><rect x="28" y="70" width="104" height="7" fill="#f2c84b"/><path d="M30 78H130V86Q130 94 122 94H38Q30 94 30 86Z" fill="#c98a42"/>`],
+      tower: ["a sandwich stacked absurdly high", "#93566a", `<path d="M52 20Q52 6 80 6t28 14Z" fill="#c98a42"/>${["#3f5a2a", "#c0392b", "#f2c84b", "#e8bb74", "#7a2f1c", "#3f5a2a", "#f4ead6", "#c0392b", "#f2c84b", "#e8bb74", "#7a2f1c"].map((c, i) => `<rect x="${50 + (i % 3) * 3 - 3}" y="${21 + i * 7.4}" width="60" height="6.6" rx="3" fill="${c}"/>`).join("")}<path d="M52 103H108V108Q108 114 102 114H58Q52 114 52 108Z" fill="#c98a42"/>`],
+      recipe: ["a recipe card with amounts", "#a9663f", `<rect x="22" y="12" width="116" height="96" rx="6" fill="#f4ead6"/><path d="M22 32H138" stroke="#8e1a17" stroke-width="4"/>${[["2", 52], ["1", 74], ["4", 96]].map(([n, y], i) => `${label(38, y, n, 17, "#8e1a17")}<rect x="54" y="${y - 11}" width="${[66, 50, 60][i]}" height="10" rx="3" fill="#a98a5c"/>`).join("")}`],
+      baker: ["a smiling baker", "#5f7a86", `<circle cx="58" cy="28" r="14" fill="#fff"/><circle cx="80" cy="22" r="17" fill="#fff"/><circle cx="102" cy="28" r="14" fill="#fff"/><rect x="56" y="30" width="48" height="16" fill="#fff"/><path d="M56 46H104V62C104 80 94 88 80 88S56 80 56 62Z" fill="#c98f6a"/><circle cx="70" cy="60" r="3.5" fill="#1c1a18"/><circle cx="90" cy="60" r="3.5" fill="#1c1a18"/><path d="M69 72q11 10 22 0" fill="none" stroke="#1c1a18" stroke-width="3.5" stroke-linecap="round"/><path d="M36 120C38 96 58 90 80 90s42 6 44 30Z" fill="#f4ead6"/>`],
+      knives: ["three knives, each matched to a bread", "#3f4a3a", [["#f7e8c8", "#c79a5e", 26], ["#dba65c", "#8a5426", 40], ["#8a5426", "#5b3416", 54]].map(([a, b, n], i) => `${slice(34, 24 + i * 36, 0.34, a, b)}<path d="M62 ${20 + i * 36}h${n}q8 0 8 8H62Z" fill="#d9d4c8"/><rect x="${70 + n}" y="${19 + i * 36}" width="20" height="9" rx="4" fill="#8e1a17"/>`).join("")],
+      dips: ["three small bowls of dip", "#4b5a6a", [["#8e1a17", 34], ["#3f5a2a", 80], ["#d8a62f", 126]].map(([c, x]) => `<path d="M${x - 20} 58h40q0 28-20 28T${x - 20} 58Z" fill="#f4ead6"/><ellipse cx="${x}" cy="58" rx="20" ry="8" fill="${c}"/>`).join("")],
+      butter: ["a stick of butter full of crumbs", "#6d86a0", `<rect x="16" y="82" width="128" height="10" rx="5" fill="#f4ead6"/><path d="M34 46H112L126 56V82H34Z" fill="#f2d468"/><path d="M34 46H112L126 56H46Z" fill="#fbe58a"/><g fill="#6b4426"><circle cx="60" cy="66" r="4"/><circle cx="78" cy="74" r="3"/><circle cx="92" cy="64" r="4"/><circle cx="108" cy="72" r="3"/><circle cx="72" cy="52" r="3"/><circle cx="98" cy="51" r="3"/></g>`],
+      dad: ["a slice of toast with a mustache", "#4f6b5a", slice(80, 62, 1.25, "#e8bb74", "#8a5426", `<circle cx="-9" cy="-10" r="3" fill="#1c1a18"/><circle cx="9" cy="-10" r="3" fill="#1c1a18"/><path d="M0 2C-6-4-18-2-20 8-12 12-4 10 0 6 4 10 12 12 20 8 18-2 6-4 0 2Z" fill="#3b2716"/>`)],
+      sleepy: ["toast that is barely awake, holding a coffee", "#8a7a96", slice(68, 62, 1.15, "#e8bb74", "#8a5426", `<path d="M-15-8h10M5-8h10" stroke="#3b2716" stroke-width="3.5" stroke-linecap="round"/><path d="M-15-2q5 4 10 0M5-2q5 4 10 0" fill="none" stroke="#a4692f" stroke-width="2"/><ellipse cx="0" cy="12" rx="5" ry="6" fill="#3b2716"/>`) + `<path d="M108 62h26v24q0 8-8 8h-10q-8 0-8-8Z" fill="#f4ead6"/><path d="M134 68h6q4 0 4 6t-10 8" fill="none" stroke="#f4ead6" stroke-width="4"/><path d="M116 54q-4-6 0-11M126 54q-4-6 0-11" fill="none" stroke="#f4ead6" stroke-width="3" stroke-linecap="round"/>`],
+      shop: ["the front of the bakery", "#8fa3a8", `<rect x="28" y="44" width="104" height="64" fill="#f4ead6"/><path d="M22 26H138L144 48H16Z" fill="#8e1a17"/><path d="M46 26L42 48H62L64 26ZM82 26V48H102L98 26ZM118 26L124 48H142L136 26Z" fill="#f4ead6"/><rect x="38" y="60" width="50" height="30" fill="#5f7a86"/><rect x="98" y="58" width="24" height="50" fill="#5b3d24"/>`],
+      jamdown: ["toast that landed jam side down", "#c4b08a", `<path d="M0 84H160V120H0Z" fill="#8a7048"/><path d="M34 88Q30 76 48 78H112Q132 76 126 88T104 96 80 95 54 97 34 88Z" fill="#8e1a17"/><rect x="42" y="66" width="76" height="14" rx="6" fill="#e8bb74" stroke="#8a5426" stroke-width="5"/><path d="M56 48V32M80 46V22M104 48V32" stroke="#4b4742" stroke-width="4" stroke-linecap="round"/>`],
+      pineapple: ["toast topped with pineapple rings", "#5a7f7a", slice(80, 62, 1.25, "#e8bb74", "#8a5426", `<g fill="none" stroke="#f2c84b" stroke-width="7"><circle cx="-9" cy="-12" r="8"/><circle cx="10" cy="-4" r="8"/><circle cx="-7" cy="15" r="8"/></g>`)],
+      baguette: ["a long baguette", "#7a5a66", `<g transform="rotate(-24 80 60)"><rect x="8" y="46" width="144" height="28" rx="14" fill="#c98a42"/><path d="M34 50l12 18M62 50l12 18M90 50l12 18M118 50l12 18" stroke="#f4e2bd" stroke-width="5" stroke-linecap="round"/></g>`],
+      menu: ["four breakfasts labeled A to D", "#5b3d24", [["A", 14, 10], ["B", 84, 10], ["C", 14, 63], ["D", 84, 63]].map(([t, x, y], i) => `<rect x="${x}" y="${y}" width="62" height="47" rx="5" fill="#f4ead6"/>${label(x + 13, y + 30, t, 18, "#8e1a17")}${[slice(x + 42, y + 25, 0.38, "#e8bb74", "#8a5426"), `<ellipse cx="${x + 42}" cy="${y + 24}" rx="14" ry="11" fill="#fff" stroke="#d9ccb2" stroke-width="2"/><circle cx="${x + 42}" cy="${y + 24}" r="5" fill="#f2b632"/>`, `<circle cx="${x + 42}" cy="${y + 24}" r="9" fill="none" stroke="#c98a42" stroke-width="8"/>`, `<path d="M${x + 27} ${y + 32}q2-20 15-20t15 20q-5-9-15-9t-15 9Z" fill="#a4692f"/>`][i]}`).join("")],
+      confetti: ["confetti and nothing else", "#8e1a17", Array.from({ length: 24 }, (_, i) => { const x = (i % 6) * 26 + 8 + (i * 7) % 13, y = (i / 6 | 0) * 29 + 7 + (i * 11) % 17; return `<rect x="${x}" y="${y}" width="10" height="5" rx="1" fill="${["#d8b26a", "#f4ead6", "#6b7a4a", "#c98f5a", "#7f95a0"][i % 5]}" transform="rotate(${i * 47} ${x + 5} ${y + 2})"/>`; }).join("")],
+      bee: ["a honeybee", "#d8a62f", `<ellipse cx="72" cy="38" rx="15" ry="22" fill="#f4ead6" transform="rotate(-20 72 38)"/><ellipse cx="96" cy="38" rx="15" ry="22" fill="#f4ead6" transform="rotate(20 96 38)"/><ellipse cx="82" cy="70" rx="38" ry="24" fill="#f2c84b" stroke="#1c1a18" stroke-width="4"/><path d="M70 48V92M86 46V94M102 51V89" stroke="#1c1a18" stroke-width="8"/><circle cx="54" cy="66" r="4" fill="#1c1a18"/><path d="M46 54L36 42" stroke="#1c1a18" stroke-width="3" stroke-linecap="round"/>`],
+      bowl: ["a bowl of seasonal food", "#7d8a63", `<circle cx="62" cy="50" r="16" fill="#c0602a"/><circle cx="90" cy="46" r="18" fill="#8e1a17"/><circle cx="110" cy="54" r="13" fill="#d8a62f"/><path d="M30 58H130C130 88 108 102 80 102S30 88 30 58Z" fill="#f4ead6"/><path d="M90 30q2-12 12-14" stroke="#3f5a2a" stroke-width="5" fill="none" stroke-linecap="round"/>`]
+    };
+    function draw(id, hide) {
+      const [alt, back, art] = PICS[id];
+      return `<svg viewBox="0 0 160 120" ${hide ? 'aria-hidden="true"' : `role="img" aria-label="Picture: ${alt}"`}><rect width="160" height="120" fill="${back}"/>${art}</svg>`;
+    }
+
+    /* MADE-UP TESTS. part is the only thing that differs. The first value in vs won. */
+    const PAIRS = [
+      { goal: "saves", part: "words", pic: "loaf", ask: "Bake along with us.", vs: ["Stale bread? 3 ways to save it", "Fresh tips from our bakery"], n: [61, 22], why: "It says exactly what you get. People save what they can use later." },
+      { goal: "saves", part: "pic", words: "How to freeze bread", ask: "Fresh toast in June.", vs: ["steps", "cat"], n: [63, 31], why: "The cat was cuter. The steps were useful later." },
+      { goal: "saves", part: "ask", words: "Garlic bread in 10 minutes", pic: "steps", vs: ["Save this for Friday.", "Order yours today!"], n: [59, 27], why: "It asks for the thing you want, and gives a reason to do it." },
+      { goal: "shares", part: "words", pic: "moon", ask: "We never close. (We close at 5.)", vs: ["For the friend who eats toast at midnight", "We're thrilled to announce our new hours"], n: [62, 18], why: "You just thought of someone. That's why people share." },
+      { goal: "shares", part: "pic", words: "Mondays.", ask: "See you at 7.", vs: ["burnt", "logo"], n: [64, 9], why: "That toast is all of us. Who sends a friend a logo?" },
+      { goal: "shares", part: "ask", words: "Burnt it again.", pic: "burnt", vs: ["Send this to the one who burns it.", "Follow us for more bread."], n: [60, 24], why: "It points at a person. That's why people share." },
+      { goal: "comments", part: "words", pic: "plain", ask: "Tell us below.", vs: ["Crust: keep it or cut it?", "What does bread mean to you?"], n: [63, 20], why: "Deep questions are homework. People comment when answering is easy." },
+      { goal: "comments", part: "pic", words: "Which toast are you?", ask: "We won't judge.", vs: ["shades", "loaf"], n: [61, 17], why: "\"I'm a 3\" is an easy answer. The pretty loaf gave people nothing to pick." },
+      { goal: "comments", part: "ask", words: "The great breakfast debate", pic: "split", vs: ["Butter first or jam first?", "Like, share, follow and comment!"], n: [59, 26], why: "One easy question beats four chores." },
+      { goal: "saves", part: "words", pic: "burnt", ask: "From our bakers.", vs: ["Why your toast burns, and the fix", "Toast tips inside!"], n: [60, 19], why: "It names a problem and promises the fix. That's worth keeping." },
+      { goal: "saves", part: "words", pic: "sandwich", ask: "Tested at lunch.", vs: ["Sandwich breads, ranked by sogginess", "We really love sandwich bread"], n: [58, 33], why: "A ranking helps again at the next lunch. The other one is sweet, but there's nothing to use." },
+      { goal: "saves", part: "pic", words: "Cinnamon toast in 4 minutes", ask: "No oven needed.", vs: ["recipe", "baker"], n: [62, 28], why: "The card is the recipe. The baker is just proud of it." },
+      { goal: "saves", part: "pic", words: "Which knife for which bread", ask: "Your loaf will thank you.", vs: ["knives", "loaf"], n: [59, 21], why: "The picture answers the question, so there's a reason to come back to it." },
+      { goal: "saves", part: "ask", words: "Keep bread fresh for a week", pic: "plain", vs: ["Save this before your next loaf.", "Tell us what you think!"], n: [61, 30], why: "A tip is easier to keep than to debate, so the ask should match." },
+      { goal: "saves", part: "ask", words: "3 dips for leftover crusts", pic: "dips", vs: ["Save this for movie night.", "Visit our website."], n: [60, 12], why: "It tells you when you'll need it. The other one sends you away." },
+      { goal: "shares", part: "words", pic: "butter", ask: "We saw.", vs: ["To whoever left crumbs in the butter", "Our butter is now in stores"], n: [63, 14], why: "Everyone knows this person. A store update rarely brings a friend to mind." },
+      { goal: "shares", part: "words", pic: "dad", ask: "You've been warned.", vs: ["Bread puns your dad will repeat", "New opening hours for June"], n: [60, 29], why: "It's a gift for one exact person. Opening hours are for customers." },
+      { goal: "shares", part: "pic", words: "Before the first coffee", ask: "Every single morning.", vs: ["sleepy", "shop"], n: [61, 16], why: "People see a friend in that face. A building is harder to relate to." },
+      { goal: "shares", part: "pic", words: "Team breakfast went fine", ask: "Nobody panic.", vs: ["jamdown", "loaf"], n: [62, 25], why: "Everyone has a friend this happens to. The nice loaf is just a nice loaf." },
+      { goal: "shares", part: "ask", words: "Someone put pineapple on toast", pic: "pineapple", vs: ["Show this to someone who'd do it.", "Shop our full menu."], n: [59, 11], why: "It names who to send it to. A menu is for customers, not friends." },
+      { goal: "shares", part: "ask", words: "You're the human version of toast", pic: "moon", vs: ["Send this to someone warm.", "Thoughts?"], n: [60, 35], why: "\"Thoughts?\" asks for an opinion. This one asks for a friend." },
+      { goal: "comments", part: "words", pic: "plain", ask: "Be honest.", vs: ["Worst thing you've put on toast?", "Toast can be topped many ways"], n: [62, 15], why: "Everyone has an answer ready. The other one isn't even a question." },
+      { goal: "comments", part: "words", pic: "baguette", ask: "There's no wrong answer. (There is.)", vs: ["Crunchy or soft? Pick one.", "Share your bread story with us"], n: [61, 23], why: "Picking takes a second. A story takes an evening." },
+      { goal: "comments", part: "pic", words: "Pick your breakfast", ask: "Choose wisely.", vs: ["menu", "baker"], n: [60, 20], why: "Four choices, one letter to type. It doesn't get much easier." },
+      { goal: "comments", part: "pic", words: "Rate this sandwich", ask: "1 to 10.", vs: ["tower", "sandwich"], n: [63, 37], why: "A normal sandwich is a 6 and nobody says so. A ridiculous one needs a verdict." },
+      { goal: "comments", part: "ask", words: "We're adding one new flavor", pic: "baguette", vs: ["Garlic or cinnamon?", "Stay tuned for updates!"], n: [60, 13], why: "It hands people a vote. \"Stay tuned\" hands them nothing to do." },
+      { goal: "comments", part: "ask", words: "Toast for dinner", pic: "sleepy", vs: ["Genius or just tired?", "Please leave a thoughtful comment."], n: [61, 22], why: "A funny either-or gets quick answers. \"Thoughtful\" sounds like homework." }
+    ];
+
+    /* THE REAL TEST: topics and numbers are the ones on the homepage */
+    const REAL = { real: true, goal: "views", posts: [{ words: "Honeybee facts", pic: "bee", n: 169 }, { words: "Seasonal recipe ideas", pic: "bowl", n: 147 }],
+      why: "Roy's team expected recipes to win too. The gap is small, so it's a clue, not proof." };
+
+    /* BUILDER PARTS: whole posts that suit one goal, plus tempting parts that suit none */
+    const THEMES = {
+      saves: [{ words: "Sourdough, hour by hour", pic: "clock", ask: "Save this for baking day." }, { words: "What to spread on what", pic: "chart", ask: "Save this for brunch." },
+        { words: "How to rescue a flat loaf", pic: "flat", ask: "Save this for your next try." }, { words: "The right bread for your soup", pic: "soup", ask: "Save this for a cold night." },
+        { words: "Cut a bagel without injury", pic: "bagel", ask: "Save this. And your fingers." }],
+      shares: [{ words: "Every home has one toast thief", pic: "cat", ask: "Send this to yours." }, { words: "Someone ate the last slice", pic: "crumbs", ask: "Send this to the suspect." },
+        { words: "\"I'll just have one bite\"", pic: "bite", ask: "Send this to that friend." }, { words: "Your dog saw you drop that toast", pic: "dog", ask: "Send this to a dog person." },
+        { words: "No two people agree on this dial", pic: "toaster", ask: "Send this to your toast rival." }],
+      comments: [{ words: "Our new bread needs a name", pic: "googly", ask: "What would you call it?" }, { words: "Is a hot dog a sandwich?", pic: "hotdog", ask: "Yes or no?" },
+        { words: "Rectangles or triangles?", pic: "cuts", ask: "Defend your cut." }, { words: "Toast without ____ is just sad", pic: "blank", ask: "Fill in the blank." },
+        { words: "Help us pick a mascot", pic: "mascots", ask: "A or B?" }]
+    };
+    const BLAND = {
+      words: [["We have exciting news!", "about you, not them"], ["Quality baking since 2019", "true of any bakery"], ["Bread: it's what we do", "a slogan, not a reason to stop"], ["Happy Tuesday from our team", "friendly, but about nothing"]],
+      pic: [["loaf", "pretty, but it says nothing"], ["logo", "few people stop for a logo"], ["shop", "a building, not a story"], ["confetti", "a party for no reason"]],
+      ask: [["Like, save, share and comment!", "four asks at once"], ["Order yours today!", "asks for a sale instead"], ["Link in bio!", "sends people away"], ["Follow for more!", "asks for a follow instead"]]
+    };
+    /* What a part is worth when it fits the goal, suits another goal, or suits none.
+       Picture and words decide whether anyone stops. The ask only helps once they have. */
+    const WORTH = { words: [1, 0.45, 0.35], pic: [1, 0.45, 0.35], ask: [1, 0.75, 0.6] };
+    const PARTS = ["words", "pic", "ask"];
+    const RULES = { saves: "People save what they can use later.", shares: "People share what reminds them of someone.", comments: "People comment when answering is easy." };
+    const VERBS = { saves: "save it", shares: "share", comments: "comment" };
+    const NAMES = { words: "Words", pic: "Picture", ask: "Ask" };
+
+    const $ = id => document.getElementById(id);
+    const pick = list => list[Math.random() * list.length | 0];
+    function shuffle(list) {
+      const a = [...list];
+      for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; }
+      return a;
+    }
+    /* Shows everything in a list once before anything comes back */
+    const used = new Set();
+    function fresh(list) {
+      let left = list.filter(x => !used.has(x));
+      if (!left.length) { list.forEach(x => used.delete(x)); left = list; }
+      const x = pick(left);
+      used.add(x);
+      return x;
+    }
+    let run = null, shown = 0;
+
+    function makeRound(p) {
+      const posts = shuffle(p.posts || p.vs.map((v, i) => ({ words: p.words, pic: p.pic, ask: p.ask, [p.part]: v, n: p.n[i] })));
+      return { ...p, posts, win: posts[0].n > posts[1].n ? 0 : 1 };
+    }
+
+    /* The real test closes the first game. Replays get a third made-up test, because the answer is known by then. */
+    function makeRun(real = true) {
+      const goals = shuffle(Object.keys(THEMES)), parts = shuffle(PARTS), taught = real ? 2 : 3;
+      const rounds = goals.slice(0, taught).map((goal, i) => makeRound(fresh(PAIRS.filter(p => p.goal === goal && p.part === parts[i]))));
+      if (real) rounds.push(makeRound(REAL));
+      const [aim, off] = shuffle([...Array(taught).keys()]), goal = goals[aim], other = goals[off];
+      const fits = fresh(THEMES[goal]), decoy = fresh(THEMES[other]), options = {};
+      PARTS.forEach(p => {
+        const [value, note] = fresh(BLAND[p]);
+        options[p] = shuffle([{ value: fits[p], fit: goal }, { value: decoy[p], fit: other, note: `made for ${other}` }, { value, fit: null, note }]);
+      });
+      return { rounds, aim, goal, options, champ: rounds[aim].posts[rounds[aim].win], at: 0, good: 0, post: {}, tests: [], part: "words" };
+    }
+
+    function score(post, goal) {
+      return Math.round(PARTS.reduce((n, p) => n * WORTH[p][post[p].fit === goal ? 0 : post[p].fit ? 1 : 2], 120));
+    }
+    const weakest = post => ["pic", "words", "ask"].find(p => post[p].fit !== run.goal);   /* the picture stops people, so it comes first */
+    const fitting = post => PARTS.filter(p => post[p].fit === run.goal).length;
+    const leader = () => run.tests.reduce((a, b) => b.n > a.n ? b : a);   /* your best test so far */
+
+    /* SCREENS. Each one replaces the last, then moves focus so keyboards and screen readers follow. */
+    function show(html, step, focus = "h1", mid = false) {
+      if (focus !== "stay") shown = performance.now();
+      $("screen").className = "screen" + (mid ? " mid" : "");
+      $("screen").innerHTML = html;
+      $("step").textContent = step;
+      const el = $("screen").querySelector(focus === "stay" ? (run.ready ? "#test" : '.opt[aria-pressed="true"]') : focus);
+      el.focus({ preventScroll: true });
+      if (focus === "h1") scrollTo(0, 0); else el.scrollIntoView({ block: "nearest" });
+    }
+    const copy = p => `<span class="copy"><b>${p.words}</b>${p.ask ? `<span>${p.ask}</span>` : ""}</span>`;
+
+    function guess() {
+      const r = run.rounds[run.at];
+      const what = { words: "words are", pic: "picture is", ask: "last line is" }[r.part];
+      show(`<h1 tabindex="-1">Which post got more ${r.goal}?</h1>
+        <p>${r.real ? "This one is real, from Roy's Instagram campaign." : `Made-up test. Only the ${what} different.`}</p>
+        <div class="pair">${r.posts.map((p, i) => `<button class="post" type="button" data-i="${i}">${draw(p.pic)}${copy(p)}</button>`).join("")}</div>
+        ${r.real ? '<p class="small">Topics only. These drawings are not the original posts.</p>' : ""}
+        <p class="small keys">Keys: 1 for left, 2 for right.</p>`, `Test ${run.at + 1} of 3`);
+    }
+
+    function answer(i) {
+      const r = run.rounds[run.at], ok = i === r.win;
+      if (ok) run.good++;
+      show(`<h1 tabindex="-1">Which post got more ${r.goal}?</h1>
+        <div class="pair">${r.posts.map((p, j) => `<div class="post${j === r.win ? " won" : ""}">${draw(p.pic)}${copy(p)}<div class="tally"><strong>${p.n}</strong> ${r.goal}<br>${j === r.win ? "Winner" : "Lost"}${j === i ? ", your pick" : ""}</div></div>`).join("")}</div>
+        <div class="note" id="why"><b>${ok ? "You called it." : "Surprise."}</b>${r.why}</div>
+        <button class="go" id="next" type="button" aria-describedby="why">${run.at < 2 ? "Next test" : "Build your own"}</button>`, `Test ${run.at + 1} of 3`, "#next");
+    }
+
+    function next() { run.at++; if (run.at < 3) guess(); else builder(); }
+
+    function builder(focus) {
+      const base = run.tests.length && leader(), p = run.part, post = run.post;
+      const ready = PARTS.every(k => post[k]) && (!base || PARTS.some(k => post[k] !== base.post[k]));
+      run.ready = ready;
+      show(`<h1 tabindex="-1">${base ? "Change one thing" : `Beat ${run.champ.n} ${run.goal}`}</h1>
+        <p>${base ? `Your best post got ${base.n} ${run.goal}. The one to beat got ${run.champ.n}.` : `That's what your Test ${run.aim + 1} winner got. Pick 3 parts that fit the goal.`}</p>
+        <p class="goal"><b>Goal: ${run.goal}</b> ${RULES[run.goal]}</p>
+        <div class="post wide">${post.pic ? draw(post.pic.value) : '<div class="empty">Picture</div>'}<span class="copy">${["words", "ask"].map(k => post[k] ? (k === "words" ? `<b>${post[k].value}</b>` : `<span>${post[k].value}</span>`) : `<span class="blank">${NAMES[k]}</span>`).join("")}</span></div>
+        <div class="tabs">${PARTS.map(k => `<button type="button" data-part="${k}"${k === p ? ' aria-current="step"' : ""}>${NAMES[k]}</button>`).join("")}</div>
+        <div class="opts${p === "pic" ? " pics" : ""}" role="group" aria-label="${NAMES[p]}">${run.options[p].map((o, i) => `<button class="opt" type="button" data-i="${i}" aria-pressed="${post[p] === o}">${p === "pic" ? draw(o.value) : o.value}</button>`).join("")}</div>
+        <button class="go" id="test" type="button"${ready ? "" : " disabled"}>${base ? "Test it again" : "Test it"}</button>
+        <p class="small keys">Keys: 1, 2 and 3 choose.</p>`, base ? "Improve" : "Build", focus);
+    }
+
+    function choose(i) {
+      const p = run.part, base = run.tests.length && leader();
+      if (base) run.post = { ...base.post };   /* one change at a time, or you can't tell what worked */
+      run.post[p] = run.options[p][i];
+      const empty = PARTS.find(k => !run.post[k]);
+      if (empty) run.part = empty;
+      builder(empty ? ".opt" : "stay");   /* nothing moved, so the next tap is meant */
+    }
+
+    function test() {
+      const post = { ...run.post }, n = score(post, run.goal), before = run.tests.length && leader().n;
+      run.tests.push({ post, n });
+      const won = leader().n > run.champ.n, fit = fitting(leader().post), again = run.tests.length < 3 && fit < 3, max = Math.max(run.champ.n, leader().n);
+      const rows = [["Post to beat", run.champ.n], ...run.tests.map((t, i) => [run.tests.length > 1 ? `Your test ${i + 1}` : "Your post", t.n])];
+      const gap = n - before, count = `${fit} of 3 parts ${fit === 1 ? "fits" : "fit"} the goal.`;
+      /* What went wrong, in the order it happens to a reader */
+      const hint = { pic: "Weak spot: the picture. People scrolled right past.", words: "Weak spot: the words. People stopped, read it and moved on.", ask: `Weak spot: the ask. People liked it, but few thought to ${VERBS[run.goal]}.` }[weakest(leader().post)];
+      const says = fit === 3 ? "All 3 parts fit the goal. Nothing left to fix." :
+        !before ? `${count} ${hint}` :
+        gap > 0 ? `One change, ${gap} more ${run.goal}. ${hint}` : `That made it worse, so your best post stays. ${hint}`;
+      show(`<h1 tabindex="-1">${won ? "Your post won!" : "The old post won."}</h1>
+        <dl class="bars">${rows.map(([k, v]) => `<div${v === max ? ' class="win"' : ""}><dt><span>${k}</span><b>${v} ${run.goal}</b></dt><dd><i style="width:${v / max * 100}%"></i></dd></div>`).join("")}</dl>
+        <p class="note">${says}</p>
+        ${again ? '<button class="go" id="fix" type="button">Change one thing</button>' : ""}
+        <button class="go${again ? " plain" : ""}" id="finish" type="button">See my results</button>`, "Simulated results", "h1", true);
+    }
+
+    function finish() {
+      const [a] = run.tests, last = leader(), won = last.n > run.champ.n;
+      const [rank, story] = !won ? ["Brave Experimenter", "The old post is still the champion. Finding that out is what a test is for."] :
+        a.n <= run.champ.n ? ["Fast Learner", "The first test told you something, and you listened. That's the whole job."] :
+        run.good === 3 && fitting(last.post) === 3 ? ["Scroll Stopper", "Every guess right, then the strongest post in the lab. The toast salutes you."] :
+        ["Natural Poster", "You beat the champion on your first try. The bakery wants you back Monday."];
+      const rows = [["Guesses right", `${run.good} of 3`], ["Best result", `${last.n} ${run.goal}, to beat ${run.champ.n}`],
+        ...PARTS.map(p => [NAMES[p], last.post[p].fit === run.goal ? "Fit the goal" : `Missed: ${last.post[p].note}`])];
+      const right = Object.fromEntries(PARTS.map(p => [p, run.options[p].find(o => o.fit === run.goal)]));
+      const answer = won ? "" : `<div id="answer"><p><b>This would have won: ${score(right, run.goal)} ${run.goal}</b></p><div class="post wide">${draw(right.pic.value)}<span class="copy"><b>${right.words.value}</b><span>${right.ask.value}</span></span></div></div>`;
+      show(`<h1 tabindex="-1">${rank}</h1><p>${story}</p>
+        <dl class="stats">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
+        ${answer}
+        <p><b>A good bet:</b> ${RULES[run.goal]}</p>
+        <button class="go" id="again" type="button">Play again</button>
+        <p class="small"><a href="../../index.html#work">See the real campaign</a> or go <a href="../../index.html#projects">back to portfolio</a>.</p>`, "Simulated results", "h1", true);
+    }
+
+    function begin() { run = makeRun(!run); guess(); }
+
+    $("screen").addEventListener("click", e => {
+      const b = e.target.closest("button");
+      if (!b || (e.detail && performance.now() - shown < 250)) return;   /* a double tap must not press the next screen. Keys have detail 0. */
+      if (b.matches(".post")) return answer(+b.dataset.i);
+      if (b.matches(".opt")) return choose(+b.dataset.i);
+      if (b.dataset.part) { run.part = b.dataset.part; return builder(`[data-part="${run.part}"]`); }
+      ({ go: begin, again: begin, next, test, finish, fix: () => { run.post = { ...leader().post }; run.part = weakest(run.post); builder(); } })[b.id]();
+    });
+    addEventListener("keydown", e => {
+      if (e.repeat && (e.key === "Enter" || e.key === " ")) return e.preventDefault();
+      if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || !/^[123]$/.test(e.key)) return;
+      const b = $("screen").querySelector(`button.post[data-i="${e.key - 1}"], .opt[data-i="${e.key - 1}"]`);
+      if (b) b.click();
+    });
+  </script>
+</body>
+</html>
