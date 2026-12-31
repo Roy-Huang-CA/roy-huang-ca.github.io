@@ -282,9 +282,26 @@
     .stage :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
     .stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; opacity: 0; transition: opacity 0.8s; }
     .stage.ready iframe { opacity: 1; }
-    .still { position: absolute; inset: 0; background: url("rome/still.jpg") center / cover no-repeat; transform-origin: 50% 47%; }
+    .still { position: absolute; inset: 0; background: url("rome-3d/still.jpg") center / cover no-repeat; transform-origin: 50% 47%; }
     .stage.ready .still { visibility: hidden; }
     .gate { position: relative; }
+    /* THE TOUR: flying around in the 3D map. Only shown when the 3D version is running */
+    .tour { display: grid; justify-items: center; gap: 0.75rem; pointer-events: none; }
+    .tour[hidden] { display: none; }
+    .gate .tour p { margin: 0; }
+    .gate .hint { font-size: 0.9375rem; opacity: 0.86; }
+    .found { display: none; } .found b { display: block; margin-bottom: 0.3rem; font: 800 clamp(1.9rem, 4vw, 3.2rem)/1 "Bricolage Grotesque", Arial, sans-serif; letter-spacing: -0.02em; text-shadow: 0 2px 18px #000a; } .found span { font-size: 1.125rem; }
+    .fly { display: flex; align-items: center; gap: 0.6rem; pointer-events: auto; }
+    .fly button { display: grid; place-items: center; min-width: 3rem; height: 3rem; padding: 0; border: 0; border-radius: 3rem; background: rgba(20, 7, 7, 0.62); box-shadow: inset 0 0 0 1.5px var(--gold); color: var(--cream); font: 600 1rem/1 "Instrument Sans", Arial, sans-serif; cursor: pointer; transition: background 0.2s, color 0.2s; }
+    .fly .mid { min-width: 7.5rem; padding-inline: 1.3rem; } .fly button:hover { background: var(--gold); color: var(--text); }
+    .fly svg { width: 1.4rem; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+    .gate h3, .gate > p, .hint { transition: opacity 0.5s; }
+    .inside .gate h3, .inside .gate > p { opacity: 0; } .inside .hint { display: none; } .inside .found { display: block; animation: rise 0.6s cubic-bezier(.2,.8,.2,1) 0.5s both; }
+    .space .gate { cursor: grab; } .space.aim .gate { cursor: pointer; } .space .gate > p { margin-bottom: 0.6rem; }
+    /* on wide screens the heading greets, then makes room for what passes in front */
+    @media (min-width: 48.01rem), (orientation: landscape) { .quiet .gate { background: radial-gradient(ellipse 26rem 9rem at 50% 96%, #0d0507cc, transparent); } .quiet .gate h3, .quiet .gate > p { opacity: 0; } }
+    @media (max-width: 48rem) and (orientation: portrait) { .space .gate { align-content: start; grid-template-rows: auto 1fr auto; } .space .gate > p { display: none; } .space .tour { grid-row: 3; } }
+    @media (max-height: 520px) { .space .hint, .space .gate > p { display: none; } .tour { gap: 0.4rem; } .fly button { height: 2.75rem; } .found b { font-size: 1.4rem; } .found span { font-size: 1rem; } }
     .stones { display: none; }
 
     /* pinned: the stage holds still while the wall comes down and goes up again */
@@ -409,11 +426,11 @@
           <p class="invite" id="invite">Or pick a character and play their game.</p>
         </div>
         <ul class="cast" aria-labelledby="invite">
-          <li style="--k:0"><a href="games/launch-day/" aria-label="Play Launch Day"><img src="art/phone.webp" alt=""></a></li>
-          <li style="--k:1"><a href="games/boss-fight-monday/" aria-label="Play Boss Fight: Monday"><img src="art/monday.webp" alt=""></a></li>
-          <li style="--k:2"><a href="games/per-my-last-email/" aria-label="Play Per My Last Email"><img src="art/mail.webp" alt=""></a></li>
-          <li style="--k:3"><a href="games/one-button-dungeon/" aria-label="Play One Button Dungeon"><img src="art/knight.webp" alt=""></a></li>
-          <li style="--k:4"><a href="games/post-lab/" aria-label="Play Post Lab"><img src="art/loaf.webp" alt=""></a></li>
+          <li style="--k:0"><a href="games/launch-day/" aria-label="Play Launch Day"><img decoding="async" src="art/phone.webp" alt=""></a></li>
+          <li style="--k:1"><a href="games/boss-fight-monday/" aria-label="Play Boss Fight: Monday"><img decoding="async" src="art/monday.webp" alt=""></a></li>
+          <li style="--k:2"><a href="games/per-my-last-email/" aria-label="Play Per My Last Email"><img decoding="async" src="art/mail.webp" alt=""></a></li>
+          <li style="--k:3"><a href="games/one-button-dungeon/" aria-label="Play One Button Dungeon"><img decoding="async" src="art/knight.webp" alt=""></a></li>
+          <li style="--k:4"><a href="games/post-lab/" aria-label="Play Post Lab"><img decoding="async" src="art/loaf.webp" alt=""></a></li>
         </ul>
       </div>
     </div>
@@ -441,8 +458,8 @@
           <div class="duel" id="duel">
             <h3>We tested two posts. Which one got more views?</h3>
             <div class="posts">
-              <button type="button" data-n="169"><img src="art/post-bee.webp" alt="" width="560" height="420" loading="lazy"><span>Honeybee facts <b hidden>169</b></span></button>
-              <button type="button" data-n="147"><img src="art/post-recipe.webp" alt="" width="560" height="420" loading="lazy"><span>Seasonal recipe ideas <b hidden>147</b></span></button>
+              <button type="button" data-n="169"><img decoding="async" src="art/post-bee.webp" alt="" width="560" height="420" loading="lazy"><span>Honeybee facts <b hidden>169</b></span></button>
+              <button type="button" data-n="147"><img decoding="async" src="art/post-recipe.webp" alt="" width="560" height="420" loading="lazy"><span>Seasonal recipe ideas <b hidden>147</b></span></button>
             </div>
             <p class="verdict" id="verdict" aria-live="polite">Go with your gut. We got it wrong too.</p>
             <p class="note">The numbers are real. The gap is small, so it's a clue, not proof. The drawings are not the original posts.</p>
@@ -482,6 +499,15 @@
         <div class="gate" id="gate">
           <h3>The brain behind this operation.</h3>
           <p>My AI assistant, drawn as a star map.</p>
+          <div class="tour" id="tour" hidden>
+            <p class="found" id="found" aria-live="polite"><b></b><span></span></p>
+            <p class="hint">Drag to look around. Pick a constellation to fly in.</p>
+            <div class="fly">
+              <button type="button" data-step="-1" aria-label="Previous constellation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+              <button type="button" class="mid" id="flyMid">Fly in</button>
+              <button type="button" data-step="1" aria-label="Next constellation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+            </div>
+          </div>
         </div>
         <div class="wall" id="wallB">
           <div class="wrap"><div class="two">
@@ -499,11 +525,11 @@
       <div class="wrap">
         <h2>Five tiny games. About a minute each.</h2>
         <ul class="games">
-          <li><a href="games/boss-fight-monday/" style="--t:#8e1a17"><div class="art"><img src="art/monday.webp" alt="" loading="lazy"></div><div class="txt"><h3>Boss Fight: Monday</h3><p>Fight a giant calendar page with email, coffee and good timing.</p><span class="btn">Play</span></div></a></li>
-          <li><a href="games/per-my-last-email/" style="--t:#3b2716"><div class="art"><img src="art/mail.webp" alt="" loading="lazy"></div><div class="txt"><h3>Per My Last Email</h3><p>Answer three absurd work emails by tapping phrases. Be as sassy as you can without crossing the line.</p><span class="btn">Play</span></div></a></li>
-          <li><a href="games/one-button-dungeon/" style="--t:#2a1b0f"><div class="art"><img src="art/knight.webp" alt="" loading="lazy"></div><div class="txt"><h3>One Button Dungeon</h3><p>Seven tiny rooms and one button that does something different in each.</p><span class="btn">Play</span></div></a></li>
-          <li><a href="games/launch-day/" style="--t:#5b3d24"><div class="art"><img src="art/phone.webp" alt="" loading="lazy"></div><div class="txt"><h3>Launch Day</h3><p>Run a game's social accounts on launch day. Reply, escalate or dismiss before it all gets louder.</p><span class="btn">Play</span></div></a></li>
-          <li><a href="games/post-lab/" style="--t:#cfc1a5"><div class="art"><img src="art/loaf.webp" alt="" loading="lazy"></div><div class="txt"><h3>Post Lab</h3><p>Guess which post won an A/B test, learn why, then build one that beats it.</p><span class="btn">Play</span></div></a></li>
+          <li><a href="games/boss-fight-monday/" style="--t:#8e1a17"><div class="art"><img decoding="async" src="art/monday.webp" alt="" loading="lazy"></div><div class="txt"><h3>Boss Fight: Monday</h3><p>Fight a giant calendar page with email, coffee and good timing.</p><span class="btn">Play</span></div></a></li>
+          <li><a href="games/per-my-last-email/" style="--t:#3b2716"><div class="art"><img decoding="async" src="art/mail.webp" alt="" loading="lazy"></div><div class="txt"><h3>Per My Last Email</h3><p>Answer three absurd work emails by tapping phrases. Be as sassy as you can without crossing the line.</p><span class="btn">Play</span></div></a></li>
+          <li><a href="games/one-button-dungeon/" style="--t:#2a1b0f"><div class="art"><img decoding="async" src="art/knight.webp" alt="" loading="lazy"></div><div class="txt"><h3>One Button Dungeon</h3><p>Seven tiny rooms and one button that does something different in each.</p><span class="btn">Play</span></div></a></li>
+          <li><a href="games/launch-day/" style="--t:#5b3d24"><div class="art"><img decoding="async" src="art/phone.webp" alt="" loading="lazy"></div><div class="txt"><h3>Launch Day</h3><p>Run a game's social accounts on launch day. Reply, escalate or dismiss before it all gets louder.</p><span class="btn">Play</span></div></a></li>
+          <li><a href="games/post-lab/" style="--t:#cfc1a5"><div class="art"><img decoding="async" src="art/loaf.webp" alt="" loading="lazy"></div><div class="txt"><h3>Post Lab</h3><p>Guess which post won an A/B test, learn why, then build one that beats it.</p><span class="btn">Play</span></div></a></li>
         </ul>
       </div>
     </section>
@@ -541,7 +567,7 @@
         </div>
         <p class="sign">Roy Huang</p>
         </div>
-        <img class="floor" src="art/monday-out.webp" alt="" width="789" height="520" loading="lazy">
+        <img decoding="async" class="floor" src="art/monday-out.webp" alt="" width="789" height="520" loading="lazy">
       </div>
     </section>
   </main>
@@ -631,7 +657,7 @@
       const CREAM = "#f4ead6", CUT = "#8f6a3c";
       let shards = [], bricks = [], groups = [], cracks = [], text = [[], []], skins = [null, null], faces = [null, null], smoke = null, arches = null;
       /* side 0 is the title above Rome, side 1 the story below it. wall: whose plaster is standing now */
-      let side = 0, wall = 0, whole = true, towards = true, mark = 0, eased = 0, lay = 0, cam = 0, shake = 0, coat = 0;
+      let side = 0, wall = 0, whole = true, towards = true, mark = 0, eased = 0, lay = 0, cam = 0, shake = 0, coat = 0, etched = 0;
       const letters = of => {   /* where every letter sits, so the pieces can carry it */
         const out = [], base = stage.getBoundingClientRect(), walk = document.createTreeWalker(of, NodeFilter.SHOW_TEXT), range = document.createRange();
         for (let n; (n = walk.nextNode());) {
@@ -737,7 +763,7 @@
       const wipe = () => { BC.clearRect(0, 0, W, H); for (const b of bricks) { b.t = 0; b.done = b.drop = false; } lay = 0; };
       const mend = which => {   /* a whole, freshly plastered wall */
         pens(); wall = which; whole = true; LC.fillStyle = CREAM; LC.fillRect(0, 0, W, H); LC.fillStyle = arches; LC.fillRect(0, 0, W, H); write(LC, text[which], 0, 0, W, H); SC.fillStyle = CUT; SC.fillRect(0, 0, W, H);
-        for (const s of shards) s.state = 0; for (const g of groups) g.live = false; wipe(); dust = []; eased = 0; mark = 0; towards = true; coat = 0;
+        etched = 0; for (const s of shards) { s.state = 0; s.net = 0; } for (const g of groups) g.live = false; wipe(); dust = []; eased = 0; mark = 0; towards = true; coat = 0;
       };
       const clearOut = which => { mend(which); whole = false; for (const s of shards) if (s.falls) { chip(s); s.state = 2; } eased = mark = 1; };
       const place = p => { side = p < 0.5 ? 0 : 1; if (openness(p) > 0.5) { clearOut(side); cam = depthOf(p); } else { mend(side); cam = 0; } };
@@ -811,6 +837,25 @@
         return { moving: busyBits || dust.length > 0 || cam !== aim || (towards && eased < u) || (asIs && !towards && eased > 0) || (side !== wall && left > 0) || (!towards && lay < want) || shake > 0.05, solid: whole && side === wall && u === 0 || built, open };
       };
 
+      /* hairlines are drawn once, straight into the plaster, and stay there. Going back up smooths them over again */
+
+      const skim = () => { LC.setTransform(D, 0, 0, D, 0, 0); LC.globalAlpha = 1; LC.fillStyle = CREAM; LC.fillRect(0, 0, W, H); LC.fillStyle = arches; LC.fillRect(0, 0, W, H); write(LC, text[wall], 0, 0, W, H); for (const s of shards) s.net = 0; };
+      const etch = () => {
+        if (whole && (eased < etched - 0.1 || eased === 0 && etched > 0)) { skim(); etched = eased; } etched = Math.max(etched, eased);
+        LC.lineJoin = LC.lineCap = "round"; LC.strokeStyle = "#7c5a32"; LC.lineWidth = 0.8;
+        for (const s of shards) if (s.falls && s.state === 0) { const o = part(eased, s.a - 0.16, s.a), level = o > 0.75 ? 3 : o > 0.4 ? 2 : o > 0.05 ? 1 : 0; for (; (s.net || 0) < level; s.net = (s.net || 0) + 1) { LC.globalAlpha = 0.34; LC.stroke(s.shape); } }
+        LC.globalAlpha = 1;
+      };
+      /* the first use of a picture is slow, so every sheet is used once ahead of time, too small to see */
+      const warmUp = () => {
+        pen.setTransform(1, 0, 0, 1, 0, 0); pen.globalAlpha = 0.02; for (const c of [...skins, ...faces, layer, depth, laid, smoke]) if (c) pen.drawImage(c, 0, 0, 2, 2);
+        /* and every kind of drawing once: turned pictures, cracks, the glow, a piece knocked out */
+        const s = shards.find(q => q.falls), f = pen.createRadialGradient(4, 4, 1, 4, 4, 8); f.addColorStop(0, "rgba(255,150,70,.2)"); f.addColorStop(1, "rgba(120,60,25,0)");
+        pen.lineCap = pen.lineJoin = "round"; pen.lineWidth = 2; pen.strokeStyle = "#3b2716"; pen.beginPath(); pen.moveTo(1, 1); pen.lineTo(5, 4); pen.lineTo(3, 7); pen.stroke();
+        if (s) { pen.setTransform(0.05, 0.02, -0.02, 0.05, 4, 4); stamp(pen, skins[0], s, 0, 0); pen.setTransform(0.02, 0, 0, 0.02, 0, 0); pen.stroke(s.shape); pen.globalCompositeOperation = "destination-out"; pen.fill(s.shape); pen.stroke(s.shape); }
+        pen.setTransform(1, 0, 0, 1, 0, 0); pen.globalCompositeOperation = "source-atop"; pen.fillStyle = f; pen.fillRect(0, 0, 8, 8); pen.globalCompositeOperation = "source-over"; pen.globalAlpha = 1; if (whole) pen.clearRect(0, 0, 12, 12);
+      };
+
       const paint = p => {
         const u = openness(p), zoom = 1 + cam * cam * 2.2, mx = W / 2, my = H * 0.47, jolt = shake > 0.05 ? shake : 0;
         pen.setTransform(1, 0, 0, 1, 0, 0); pen.globalAlpha = 1; pen.clearRect(0, 0, stones.width, stones.height);
@@ -832,11 +877,19 @@
         if (lit > 0.02) { const f = pen.createRadialGradient(mx, my, Math.min(W, H) * 0.2, mx, my, Math.max(W, H) * 0.62); f.addColorStop(0, `rgba(255,150,70,${(0.24 * lit).toFixed(3)})`); f.addColorStop(1, "rgba(120,60,25,0)"); pen.fillStyle = f; pen.fillRect(-W, -H, W * 3, H * 3); }   /* Rome lights the wall from behind */
         if ((towards || whole) && side === wall && eased < 1) {
           pen.lineJoin = pen.lineCap = "round"; pen.strokeStyle = "#7c5a32"; pen.lineWidth = 0.8;
-          for (const s of shards) if (s.falls && s.state === 0) { const o = part(eased, s.a - 0.16, s.a); if (o > 0) { pen.globalAlpha = o * 0.75; pen.stroke(s.shape); } }
+          etch();   /* the hairline cracks */
           const grow = part(eased, 0, 0.36);
+          const STEPS = 5;
           for (const c of cracks) {
             const n = part(grow, c.from * 0.8, c.from * 0.8 + 0.5) * (c.pts.length - 1); if (n <= 0) continue;
-            for (const [dx, color, o, k] of [[1.3, "#fffaf0", 0.8, 1], [0, "#3b2716", 0.92, 1], [0, "#ff9a3c", 0.85 * part(eased, 0.12, 0.34), 0.34]]) { if (o <= 0) continue; pen.strokeStyle = color; pen.globalAlpha = o; for (let i = 0; i < n; i++) { const a = c.pts[i], b = c.pts[i + 1], t = Math.min(1, n - i); pen.lineWidth = Math.max(0.5, c.wide * k * (0.25 + 0.75 * grow) * (1 - i / c.pts.length * 0.8)); pen.beginPath(); pen.moveTo(a[0] + dx, a[1] + dx); pen.lineTo(a[0] + (b[0] - a[0]) * t + dx, a[1] + (b[1] - a[1]) * t + dx); pen.stroke(); } }
+            for (const [dx, color, o, k] of [[1.3, "#fffaf0", 0.8, 1], [0, "#3b2716", 0.92, 1], [0, "#ff9a3c", 0.85 * part(eased, 0.12, 0.34), 0.34]]) {
+              if (o <= 0) continue; pen.strokeStyle = color; pen.globalAlpha = o; const long = c.pts.length, end = Math.min(Math.ceil(n), long - 1), leap = Math.max(2, Math.ceil(long / STEPS));
+              for (let i = 0; i < end; i += leap) {   /* a few strokes per crack, thinner towards its end */
+                pen.lineWidth = Math.max(0.5, c.wide * k * (0.25 + 0.75 * grow) * (1 - (i + leap / 2) / long * 0.8)); pen.beginPath(); pen.moveTo(c.pts[i][0] + dx, c.pts[i][1] + dx);
+                for (let j = i; j < Math.min(end, i + leap); j++) { const a = c.pts[j], b = c.pts[j + 1], t = Math.min(1, n - j); pen.lineTo(a[0] + (b[0] - a[0]) * t + dx, a[1] + (b[1] - a[1]) * t + dx); }
+                pen.stroke();
+              }
+            }
           }
         }
         pen.globalCompositeOperation = "source-over"; pen.globalAlpha = 1;
@@ -854,7 +907,7 @@
       const topOf = el => el.getBoundingClientRect().top + scrollY, span = () => zone.offsetHeight - stage.offsetHeight;
       /* one extra screen of scrolling in the middle, where nothing breaks: that is for looking at the brain */
       const spot = () => { const s = span(), r = clamp((scrollY - topOf(zone)) / s), e = 0.46 * (s - stage.offsetHeight) / s; return r < e ? r / e * 0.46 : r > 1 - e ? 1 - (1 - r) / e * 0.46 : 0.46 + 0.08 * (r - e) / (1 - 2 * e); };
-      let looping = false, clock = 0, last = -1, away = -1, sent = -1, seen = 0;
+      let looping = false, clock = 0, last = -1, away = -1, sent = -1, seen = 0, greeted = false;
       const show = (a, b) => { wallA.classList.toggle("off", !a); wallB.classList.toggle("off", !b); if (whole) stones.style.visibility = "hidden"; };
       const step = now => {
         const dt = clamp((now - clock) / 1000, 0, 0.6), p = spot(); clock = now;
@@ -870,7 +923,7 @@
           stones.style.visibility = hide ? "hidden" : "visible";
           if (!hide && (m.moving || p !== last)) paint(p);
           if (cam !== sent) { sent = cam; tell({ dive: cam }); still.style.transform = `translateY(${(cam * 4.5).toFixed(2)}%) scale(${(1 + cam * 0.8).toFixed(4)})`; }   /* fly in */
-          const door = part(cam, 0.55, 0.95); gate.style.opacity = door.toFixed(2); gate.style.pointerEvents = door > 0.8 ? "" : "none";
+          const door = part(cam, 0.55, 0.95); gate.style.opacity = door.toFixed(2); gate.inert = door < 0.5; if ((door > 0.9) !== greeted) { greeted = door > 0.9; if (greeted) quiet(6500); else { clearTimeout(calmDown); stage.classList.remove("quiet"); } } gate.style.pointerEvents = door > 0.8 ? "" : "none";
           wakeFrame(m.open > 0); if (cam > 0.6) hang();   /* phones fetch the live one only now */
         }
         looping = m.moving || p !== last; last = p;
@@ -884,8 +937,8 @@
         const room = w => { const c = getComputedStyle(w); return stage.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom); };
         if (on && (!pen || [wallA, wallB].some(w => w.firstElementChild.offsetHeight > room(w)))) { on = false; root.classList.remove("pin"); }
         pinned = on;
-        if (on) { try { build(); const p = spot(); place(p); seen = p; last = sent = -1; wake(); return; } catch (err) { console.error(err); pinned = false; root.classList.remove("pin"); } }
-        wallA.classList.remove("off"); wallB.classList.remove("off"); gate.removeAttribute("style"); still.removeAttribute("style"); shards = []; bricks = []; dust = []; skins = faces = [null, null]; for (const c of [stones, layer, depth, laid]) c.width = c.height = 1;
+        if (on) { try { build(); const p = spot(); place(p); seen = p; last = sent = -1; warmUp(); wake(); return; } catch (err) { console.error(err); pinned = false; root.classList.remove("pin"); } }
+        wallA.classList.remove("off"); wallB.classList.remove("off"); gate.removeAttribute("style"); gate.inert = false; still.removeAttribute("style"); shards = []; bricks = []; dust = []; skins = faces = [null, null]; for (const c of [stones, layer, depth, laid]) c.width = c.height = 1;
         if (near) hang(); wakeFrame(near); tell({ dive: 1 });   /* stacked version: just show it */
       };
       const start = () => setPin(moving && !less.matches);
@@ -901,17 +954,40 @@
       /* ----- the brain. Computers show it live behind the wall. Phones show a picture first, and the live one takes over once you are inside. ----- */
       const tell = m => frame && frame.contentWindow && frame.contentWindow.postMessage(m, "*");
       const wakeFrame = on => { if (ready && on !== awake) { awake = on; tell({ awake: on }); } };
-      const hang = () => { if (frame) return; frame = document.createElement("iframe"); frame.title = "Animated map of the assistant"; frame.tabIndex = -1; frame.setAttribute("aria-hidden", "true"); frame.src = "rome/index.html#view"; stage.prepend(frame); };
+      const hang = () => { if (frame) return; frame = document.createElement("iframe"); frame.title = "Animated map of the assistant"; frame.tabIndex = -1; frame.setAttribute("aria-hidden", "true"); frame.src = "rome-3d/index.html#view"; stage.prepend(frame); };
       addEventListener("message", e => {
         if (!frame || e.source !== frame.contentWindow || !e.data || e.data.rome !== "ready") return;
         ready = true; awake = null; sent = -1; last = -1; wakeFrame(!pinned && near); if (!pinned) tell({ dive: 1 }); wake();
         setTimeout(() => stage.classList.add("ready"), small.matches ? 350 : 0);
       });
-      /* drag sideways to spin it. Up and down still scrolls the page */
-      let hand = null;
-      gate.addEventListener("pointerdown", e => { if (e.button || !e.isPrimary) return; hand = { id: e.pointerId, x: e.clientX, from: e.clientX, on: false }; });
-      gate.addEventListener("pointermove", e => { if (!hand || e.pointerId !== hand.id) return; if (!hand.on) { if (Math.abs(e.clientX - hand.from) < 6) return; hand.on = true; hand.x = e.clientX; gate.setPointerCapture(e.pointerId); } { tell({ drag: (e.clientX - hand.x) * 0.006 }); hand.x = e.clientX; } });
-      for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) gate.addEventListener(end, () => { hand = null; });
+      /* the map is fetched while the reader is still at the top and the page is at rest, so arriving never has to wait for it */
+      let rested = performance.now(), tries = 0; addEventListener("scroll", () => { rested = performance.now(); }, { passive: true });
+      const ahead = () => { if (frame || tries++ > 200) return; if (!root.classList.contains("go-in")) rested = performance.now(); if (performance.now() - rested > 1700 && !document.hidden) hang(); else setTimeout(ahead, 250); };
+      if (moving) setTimeout(ahead, 500);
+      
+      /* THE TOUR: drag goes around the circle (with a mouse also up and down), a tap flies in. The page itself still scrolls */
+      const tour = $("tour"), found = $("found"), flyMid = $("flyMid"); let hand = null, inside = null;
+      let calmDown = 0; const quiet = (after = 0) => { clearTimeout(calmDown); calmDown = setTimeout(() => stage.classList.toggle("quiet", !tour.hidden), after); };
+      const spotOf = e => { const b = stage.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
+      gate.addEventListener("pointerdown", e => { if (e.button || !e.isPrimary || e.target.closest("button")) return; hand = { id: e.pointerId, x: e.clientX, y: e.clientY, from: e.clientX, fromY: e.clientY, on: false, mouse: e.pointerType === "mouse" }; });
+      gate.addEventListener("pointermove", e => {
+        if (!hand) { if (e.pointerType === "mouse" && !tour.hidden) tell({ point: e.target.closest("button") ? null : spotOf(e) }); return; }
+        if (e.pointerId !== hand.id) return;
+        if (!hand.on) { if (Math.abs(e.clientX - hand.from) < 6 && !(hand.mouse && Math.abs(e.clientY - hand.fromY) >= 6)) return; hand.on = true; hand.x = e.clientX; hand.y = e.clientY; gate.setPointerCapture(e.pointerId); }
+        quiet(); tell({ drag: (e.clientX - hand.x) * 0.006, lift: hand.mouse ? (e.clientY - hand.y) * 0.005 : 0 }); hand.x = e.clientX; hand.y = e.clientY;
+      });
+      gate.addEventListener("pointerup", e => { if (hand && !hand.on && e.pointerId === hand.id && Math.abs(e.clientY - hand.fromY) < 8 && !tour.hidden) tell({ tap: spotOf(e) }); hand = null; });
+      gate.addEventListener("pointerleave", () => tell({ point: null }));
+      for (const end of ["pointercancel", "lostpointercapture"]) gate.addEventListener(end, () => { hand = null; });
+      tour.addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; quiet(); if (b.dataset.step) tell({ step: +b.dataset.step }); else tell(inside ? { out: true } : { step: 1 }); });
+      addEventListener("keydown", e => { if (e.key === "Escape" && inside) tell({ out: true }); });
+      gate.addEventListener("keydown", e => { if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); tell({ step: e.key === "ArrowRight" ? 1 : -1 }); } });
+      addEventListener("message", e => {
+        if (!frame || e.source !== frame.contentWindow || !e.data) return; const m = e.data;
+        if (m.rome === "ready") { inside = null; stage.classList.remove("inside", "aim"); flyMid.textContent = "Fly in"; tour.hidden = !m.space; stage.classList.toggle("space", !!m.space); }
+        if ("over" in m) stage.classList.toggle("aim", !!m.over);
+        if ("visit" in m) { const was = inside; inside = m.visit; if (inside) quiet(); stage.classList.toggle("inside", !!inside); flyMid.textContent = inside ? "Back out" : "Fly in"; if (inside) { found.firstElementChild.textContent = m.name; found.lastElementChild.textContent = m.line; if (was) { found.style.animation = "none"; void found.offsetWidth; found.style.animation = ""; } } }
+      });
     }
 
     /* LOADING SCREEN: the name starts in the center, then flies into the header */
