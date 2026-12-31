@@ -71,7 +71,7 @@
     /* BUILDER */
     .post.wide { display: grid; grid-template-columns: 42% 1fr; align-items: center; }
     .blank { color: var(--muted); font-weight: 400; }
-    .wide .empty { aspect-ratio: 4 / 3; display: grid; place-items: center; background: rgba(28, 26, 24, 0.1); color: var(--muted); }
+    .wide .empty { aspect-ratio: 160 / 106; display: grid; place-items: center; background: rgba(28, 26, 24, 0.1); color: var(--muted); }
     .tabs { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.4rem; }
     .tabs button { min-height: 2.75rem; padding: 0; border: 1px solid var(--dark); border-radius: 0.5rem; background: none; font-weight: 600; }
     .tabs [aria-current="step"] { background: var(--dark); color: var(--cream); }
@@ -84,6 +84,10 @@
     .opt[aria-pressed="true"] { position: relative; border-color: var(--green); }
     .opt[aria-pressed="true"]::after { content: "\2713" / ""; position: absolute; right: 0.4rem; top: 0.35rem; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: var(--green); color: var(--cream); font-weight: 600; text-align: center; line-height: 1.5rem; }
 
+    .buddy { display: block; flex: none; align-self: center; width: auto; height: clamp(5rem, 17dvh, 9rem); }
+    @media (max-height: 43rem) { .buddy { height: 4rem; margin-bottom: -0.5rem; } }
+    @media (max-height: 40rem) { .buddy { display: none; } }
+    .buddy { margin-inline: auto; }
     .goal { padding-left: 0.75rem; border-left: 4px solid var(--red); }
     .goal b { display: block; color: var(--red); font-size: 1.25rem; line-height: 1.2; }
 
@@ -113,6 +117,7 @@
   <main class="lab">
     <div class="top"><span>Post Lab</span><span id="step"></span></div>
     <div class="screen mid" id="screen">
+      <img class="buddy" src="../art/loaf-happy.webp" alt="">
       <h1 tabindex="-1">Post Lab</h1>
       <p>You run the posts for <b>Crumb Bureau</b>, a bakery that takes toast too seriously.</p>
       <dl class="rules">
@@ -126,56 +131,56 @@
   </main>
 
   <script>
-    /* PICTURES: small drawings, so there is nothing to download */
-    const slice = (x, y, s, fill, crust, more = "") => `<g transform="translate(${x} ${y}) scale(${s})"><path d="M-26-8C-40-12-36-36-18-36H18C36-36 40-12 26-8V28Q26 34 20 34H-20Q-26 34-26 28Z" fill="${fill}" stroke="${crust}" stroke-width="6" stroke-linejoin="round"/>${more}</g>`;
-    const face = (mouth, c = "#3b2716") => `<g fill="none" stroke="${c}" stroke-width="3.5" stroke-linecap="round"><path d="M-10-8v3M10-8v3"/><path d="${mouth}"/></g>`;
-    const label = (x, y, t, size = 16, fill = "#3b2716") => `<text x="${x}" y="${y}" text-anchor="middle" font-family="Bricolage Grotesque, Arial, sans-serif" font-weight="700" font-size="${size}" fill="${fill}">${t}</text>`;
-    const rows = list => list.map((c, i) => `<circle cx="34" cy="${32 + i * 28}" r="10" fill="#8e1a17"/>${label(34, 37 + i * 28, i + 1, 14, "#f4ead6")}<rect x="54" y="${26 + i * 28}" width="${c}" height="12" rx="3" fill="#a98a5c"/>`).join("");
+    /* PICTURES, painted by ChatGPT and loaded only when a post needs them. Name, then what a screen reader says. */
     const PICS = {
-      loaf: ["a perfect loaf of bread", "#b98a4a", `<rect x="18" y="86" width="124" height="10" rx="4" fill="#5b3d24"/><path d="M30 86C20 48 50 36 80 36s60 12 50 50Z" fill="#8a5426"/><path d="M52 48l10 20M76 43l10 22M100 46l8 20" stroke="#e7c48c" stroke-width="6" stroke-linecap="round"/>`],
-      logo: ["the bakery's logo", "#3b2716", `<circle cx="80" cy="60" r="40" fill="none" stroke="#d8b26a" stroke-width="4"/>${label(80, 72, "CB", 34, "#d8b26a")}`],
-      plain: ["one plain slice of bread", "#d8b26a", slice(80, 62, 1.25, "#f4e2bd", "#8a5426")],
-      burnt: ["badly burnt toast with a sad face", "#c98f5a", slice(80, 74, 1.05, "#2b211b", "#14100d", face("M-9 12Q0 3 9 12", "#f4ead6")) + `<path d="M58 28q-7-8 0-14t0-12M80 26q-7-8 0-14t0-12M102 28q-7-8 0-14t0-12" fill="none" stroke="#4b4742" stroke-width="4" stroke-linecap="round"/>`],
-      shades: ["four slices from pale to burnt, numbered 1 to 4", "#6b7a4a", [["#f7e8c8", "#c79a5e"], ["#dba65c", "#8a5426"], ["#8a5426", "#5b3416"], ["#2b211b", "#14100d"]].map((c, i) => slice(23 + i * 38, 50, 0.44, ...c) + label(23 + i * 38, 98, i + 1, 20, "#f4ead6")).join("")],
-      steps: ["a three-step guide", "#8e6b3d", `<rect x="14" y="10" width="132" height="100" rx="6" fill="#f4ead6"/>${rows([78, 60, 70])}`],
-      cat: ["a cat stealing a slice of toast", "#7d8a63", `<path d="M44 56L46 14 70 32H90L114 14 116 56C116 88 100 98 80 98S44 88 44 56Z" fill="#33291f"/><ellipse cx="64" cy="54" rx="7" ry="9" fill="#d8b26a"/><ellipse cx="96" cy="54" rx="7" ry="9" fill="#d8b26a"/><path d="M64 48v12M96 48v12" stroke="#14100d" stroke-width="4"/>${slice(80, 92, 0.55, "#e8bb74", "#8a5426")}<path d="M75 68h10l-5 6Z" fill="#c9877a"/>`],
-      split: ["buttered toast next to toast with jam", "#a9663f", slice(44, 62, 0.9, "#e8bb74", "#8a5426", `<rect x="-11" y="-12" width="22" height="18" rx="3" fill="#fbe58a"/>`) + slice(116, 62, 0.9, "#e8bb74", "#8a5426", `<path d="M-15-14Q0-24 15-12T10 16Q-4 22-14 12T-15-14Z" fill="#8e1a17"/>`)],
-      moon: ["toast glowing under a night sky", "#26303c", `<circle cx="126" cy="28" r="14" fill="#f4e2bd"/><circle cx="120" cy="24" r="12" fill="#26303c"/><circle cx="30" cy="26" r="2" fill="#f4e2bd"/><circle cx="60" cy="16" r="2" fill="#f4e2bd"/><circle cx="24" cy="72" r="2" fill="#f4e2bd"/>` + slice(80, 72, 1, "#e8bb74", "#8a5426", face("M-8 8Q0 15 8 8"))],
-      googly: ["a lumpy loaf with googly eyes", "#93a07a", `<path d="M26 92C14 60 40 62 44 44S84 22 98 42s44 14 36 50Z" fill="#a4692f"/><circle cx="66" cy="62" r="13" fill="#fff"/><circle cx="98" cy="58" r="16" fill="#fff"/><circle cx="70" cy="66" r="6" fill="#1c1a18"/><circle cx="92" cy="54" r="7" fill="#1c1a18"/>`],
-      hotdog: ["a hot dog", "#b3452f", `<rect x="22" y="40" width="116" height="24" rx="12" fill="#e0a659"/><rect x="12" y="50" width="136" height="22" rx="11" fill="#7a2f1c"/><rect x="22" y="62" width="116" height="26" rx="13" fill="#c98a42"/><path d="M26 60q9-9 18 0t18 0 18 0 18 0 18 0 18 0" fill="none" stroke="#fbd34d" stroke-width="5" stroke-linecap="round"/>`],
-      clock: ["a baking timeline with four times on it", "#8a7048", `<rect x="12" y="12" width="136" height="96" rx="6" fill="#f4ead6"/><path d="M28 72H132" stroke="#8e1a17" stroke-width="5"/>${[["8", 30], ["12", 63], ["4", 96], ["9", 130]].map(([t, x]) => `<circle cx="${x}" cy="72" r="8" fill="#8e1a17"/>${label(x, 48, t, 18)}`).join("")}`],
-      chart: ["a chart matching breads to spreads", "#5f7050", `<rect x="16" y="12" width="128" height="96" rx="6" fill="#f4ead6"/><path d="M58 12V108M101 12V108M16 44H144M16 76H144" stroke="#a98a5c" stroke-width="3"/>${slice(37, 30, 0.28, "#e8bb74", "#8a5426")}${slice(37, 62, 0.28, "#8a5426", "#5b3416")}${slice(37, 94, 0.28, "#f7e8c8", "#c79a5e")}<circle cx="80" cy="60" r="9" fill="#8e1a17"/><circle cx="123" cy="28" r="9" fill="#d8a62f"/><circle cx="123" cy="92" r="9" fill="#d8a62f"/>`],
-      crumbs: ["an empty plate with a few crumbs", "#7a5a66", `<ellipse cx="80" cy="64" rx="60" ry="38" fill="#f4ead6"/><ellipse cx="80" cy="62" rx="40" ry="23" fill="#e3d5b8"/><g fill="#8a5426"><circle cx="66" cy="60" r="4"/><circle cx="82" cy="70" r="3"/><circle cx="96" cy="58" r="5"/><circle cx="78" cy="54" r="2"/></g>`],
-      flat: ["a flat loaf next to a tall one", "#a07a4a", `<path d="M14 86q2-14 26-14t26 14Z" fill="#8a5426"/><path d="M72 66h18m-7-8 8 8-8 8" fill="none" stroke="#8e1a17" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/><path d="M98 86C92 44 104 32 122 32s30 12 24 54Z" fill="#8a5426"/><path d="M112 48l6 14M128 46l6 14" stroke="#e7c48c" stroke-width="5" stroke-linecap="round"/><rect x="10" y="86" width="140" height="8" rx="4" fill="#5b3d24"/>`],
-      soup: ["a bowl of soup with bread on the side", "#6d4a3a", `<ellipse cx="68" cy="58" rx="50" ry="16" fill="#f4ead6"/><ellipse cx="68" cy="58" rx="41" ry="11" fill="#c0602a"/><path d="M18 60C20 90 44 100 68 100S116 90 118 60C110 80 26 80 18 60Z" fill="#f4ead6"/><path d="M52 38q-6-7 0-13M72 38q-6-7 0-13" fill="none" stroke="#f4ead6" stroke-width="4" stroke-linecap="round"/>${slice(132, 76, 0.45, "#e8bb74", "#8a5426")}`],
-      bagel: ["a bagel with a dotted cutting line", "#5f7050", `<ellipse cx="80" cy="60" rx="46" ry="34" fill="#c98a42"/><ellipse cx="80" cy="56" rx="14" ry="9" fill="#5f7050"/><g fill="#f4ead6"><circle cx="50" cy="48" r="2"/><circle cx="60" cy="40" r="2"/><circle cx="98" cy="38" r="2"/><circle cx="110" cy="50" r="2"/><circle cx="78" cy="36" r="2"/></g><path d="M14 72H146" stroke="#8e1a17" stroke-width="5" stroke-dasharray="9 7"/>`],
-      bite: ["toast with one enormous bite missing", "#c98f5a", slice(80, 62, 1.25, "#e8bb74", "#8a5426") + `<g fill="#c98f5a"><circle cx="112" cy="38" r="19"/><circle cx="122" cy="60" r="19"/><circle cx="104" cy="56" r="14"/></g><g fill="#8a5426"><circle cx="128" cy="86" r="3"/><circle cx="138" cy="96" r="2"/><circle cx="122" cy="98" r="2"/></g>`],
-      dog: ["a hopeful dog staring at you", "#7f95a0", `<path d="M46 44C24 40 20 74 34 84 46 82 50 62 52 50ZM114 44c22-4 26 30 12 40-12-2-16-22-18-34Z" fill="#6b4426"/><path d="M46 56C46 30 62 22 80 22s34 8 34 34c0 34-14 48-34 48S46 90 46 56Z" fill="#c98a42"/><circle cx="66" cy="54" r="6" fill="#1c1a18"/><circle cx="94" cy="54" r="6" fill="#1c1a18"/><circle cx="68" cy="52" r="2" fill="#fff"/><circle cx="96" cy="52" r="2" fill="#fff"/><path d="M74 88h12v8q-6 8-12 0Z" fill="#c9877a"/><ellipse cx="80" cy="72" rx="9" ry="6" fill="#1c1a18"/><path d="M80 78q-2 10-12 8M80 78q2 10 12 8" fill="none" stroke="#1c1a18" stroke-width="3" stroke-linecap="round"/>`],
-      toaster: ["a toaster with a dial", "#8e4a3a", `<g>${slice(62, 40, 0.6, "#e8bb74", "#8a5426")}${slice(98, 40, 0.6, "#e8bb74", "#8a5426")}</g><rect x="28" y="46" width="104" height="54" rx="12" fill="#d9d4c8"/><rect x="38" y="100" width="14" height="6" fill="#1c1a18"/><rect x="108" y="100" width="14" height="6" fill="#1c1a18"/><circle cx="80" cy="76" r="15" fill="#3b2716"/><path d="M80 76l8-9" stroke="#d8b26a" stroke-width="4" stroke-linecap="round"/>`],
-      cuts: ["one toast cut in rectangles and one in triangles", "#6b7a4a", slice(44, 62, 0.9, "#e8bb74", "#8a5426", '<path d="M0-34V34" stroke="#6b7a4a" stroke-width="7"/>') + slice(116, 62, 0.9, "#e8bb74", "#8a5426", '<path d="M-28-30L28 32" stroke="#6b7a4a" stroke-width="7"/>')],
-      blank: ["toast with a question mark on it", "#26303c", slice(80, 62, 1.25, "#f4e2bd", "#8a5426") + label(80, 82, "?", 54, "#8e1a17")],
-      mascots: ["two mascots, a baguette A and a croissant B", "#d8b26a", `<rect x="34" y="12" width="26" height="74" rx="13" fill="#c98a42"/><path d="M38 30l18 6M38 66l18 6" stroke="#f4e2bd" stroke-width="4"/><circle cx="42" cy="48" r="3" fill="#1c1a18"/><circle cx="52" cy="48" r="3" fill="#1c1a18"/><path d="M42 56q5 5 10 0" fill="none" stroke="#1c1a18" stroke-width="3" stroke-linecap="round"/><path d="M80 82C76 48 94 32 112 32S148 48 144 82C136 82 132 66 112 66S88 82 80 82Z" fill="#a4692f"/><path d="M98 36l4 30M126 36l-4 30" stroke="#7a4a1e" stroke-width="3"/><circle cx="107" cy="48" r="3" fill="#1c1a18"/><circle cx="117" cy="48" r="3" fill="#1c1a18"/><path d="M107 55q5 5 10 0" fill="none" stroke="#1c1a18" stroke-width="3" stroke-linecap="round"/>${label(47, 108, "A", 20)}${label(112, 108, "B", 20)}`],
-      sandwich: ["an ordinary sandwich", "#7d8a63", `<path d="M30 52Q30 30 80 30t50 22Z" fill="#c98a42"/><path d="M26 54q9 10 18 0t18 0 18 0 18 0 18 0 18 0v8H26Z" fill="#3f5a2a"/><rect x="28" y="62" width="104" height="8" fill="#c0392b"/><rect x="28" y="70" width="104" height="7" fill="#f2c84b"/><path d="M30 78H130V86Q130 94 122 94H38Q30 94 30 86Z" fill="#c98a42"/>`],
-      tower: ["a sandwich stacked absurdly high", "#93566a", `<path d="M52 20Q52 6 80 6t28 14Z" fill="#c98a42"/>${["#3f5a2a", "#c0392b", "#f2c84b", "#e8bb74", "#7a2f1c", "#3f5a2a", "#f4ead6", "#c0392b", "#f2c84b", "#e8bb74", "#7a2f1c"].map((c, i) => `<rect x="${50 + (i % 3) * 3 - 3}" y="${21 + i * 7.4}" width="60" height="6.6" rx="3" fill="${c}"/>`).join("")}<path d="M52 103H108V108Q108 114 102 114H58Q52 114 52 108Z" fill="#c98a42"/>`],
-      recipe: ["a recipe card with amounts", "#a9663f", `<rect x="22" y="12" width="116" height="96" rx="6" fill="#f4ead6"/><path d="M22 32H138" stroke="#8e1a17" stroke-width="4"/>${[["2", 52], ["1", 74], ["4", 96]].map(([n, y], i) => `${label(38, y, n, 17, "#8e1a17")}<rect x="54" y="${y - 11}" width="${[66, 50, 60][i]}" height="10" rx="3" fill="#a98a5c"/>`).join("")}`],
-      baker: ["a smiling baker", "#5f7a86", `<circle cx="58" cy="28" r="14" fill="#fff"/><circle cx="80" cy="22" r="17" fill="#fff"/><circle cx="102" cy="28" r="14" fill="#fff"/><rect x="56" y="30" width="48" height="16" fill="#fff"/><path d="M56 46H104V62C104 80 94 88 80 88S56 80 56 62Z" fill="#c98f6a"/><circle cx="70" cy="60" r="3.5" fill="#1c1a18"/><circle cx="90" cy="60" r="3.5" fill="#1c1a18"/><path d="M69 72q11 10 22 0" fill="none" stroke="#1c1a18" stroke-width="3.5" stroke-linecap="round"/><path d="M36 120C38 96 58 90 80 90s42 6 44 30Z" fill="#f4ead6"/>`],
-      knives: ["three knives, each matched to a bread", "#3f4a3a", [["#f7e8c8", "#c79a5e", 26], ["#dba65c", "#8a5426", 40], ["#8a5426", "#5b3416", 54]].map(([a, b, n], i) => `${slice(34, 24 + i * 36, 0.34, a, b)}<path d="M62 ${20 + i * 36}h${n}q8 0 8 8H62Z" fill="#d9d4c8"/><rect x="${70 + n}" y="${19 + i * 36}" width="20" height="9" rx="4" fill="#8e1a17"/>`).join("")],
-      dips: ["three small bowls of dip", "#4b5a6a", [["#8e1a17", 34], ["#3f5a2a", 80], ["#d8a62f", 126]].map(([c, x]) => `<path d="M${x - 20} 58h40q0 28-20 28T${x - 20} 58Z" fill="#f4ead6"/><ellipse cx="${x}" cy="58" rx="20" ry="8" fill="${c}"/>`).join("")],
-      butter: ["a stick of butter full of crumbs", "#6d86a0", `<rect x="16" y="82" width="128" height="10" rx="5" fill="#f4ead6"/><path d="M34 46H112L126 56V82H34Z" fill="#f2d468"/><path d="M34 46H112L126 56H46Z" fill="#fbe58a"/><g fill="#6b4426"><circle cx="60" cy="66" r="4"/><circle cx="78" cy="74" r="3"/><circle cx="92" cy="64" r="4"/><circle cx="108" cy="72" r="3"/><circle cx="72" cy="52" r="3"/><circle cx="98" cy="51" r="3"/></g>`],
-      dad: ["a slice of toast with a mustache", "#4f6b5a", slice(80, 62, 1.25, "#e8bb74", "#8a5426", `<circle cx="-9" cy="-10" r="3" fill="#1c1a18"/><circle cx="9" cy="-10" r="3" fill="#1c1a18"/><path d="M0 2C-6-4-18-2-20 8-12 12-4 10 0 6 4 10 12 12 20 8 18-2 6-4 0 2Z" fill="#3b2716"/>`)],
-      sleepy: ["toast that is barely awake, holding a coffee", "#8a7a96", slice(68, 62, 1.15, "#e8bb74", "#8a5426", `<path d="M-15-8h10M5-8h10" stroke="#3b2716" stroke-width="3.5" stroke-linecap="round"/><path d="M-15-2q5 4 10 0M5-2q5 4 10 0" fill="none" stroke="#a4692f" stroke-width="2"/><ellipse cx="0" cy="12" rx="5" ry="6" fill="#3b2716"/>`) + `<path d="M108 62h26v24q0 8-8 8h-10q-8 0-8-8Z" fill="#f4ead6"/><path d="M134 68h6q4 0 4 6t-10 8" fill="none" stroke="#f4ead6" stroke-width="4"/><path d="M116 54q-4-6 0-11M126 54q-4-6 0-11" fill="none" stroke="#f4ead6" stroke-width="3" stroke-linecap="round"/>`],
-      shop: ["the front of the bakery", "#8fa3a8", `<rect x="28" y="44" width="104" height="64" fill="#f4ead6"/><path d="M22 26H138L144 48H16Z" fill="#8e1a17"/><path d="M46 26L42 48H62L64 26ZM82 26V48H102L98 26ZM118 26L124 48H142L136 26Z" fill="#f4ead6"/><rect x="38" y="60" width="50" height="30" fill="#5f7a86"/><rect x="98" y="58" width="24" height="50" fill="#5b3d24"/>`],
-      jamdown: ["toast that landed jam side down", "#c4b08a", `<path d="M0 84H160V120H0Z" fill="#8a7048"/><path d="M34 88Q30 76 48 78H112Q132 76 126 88T104 96 80 95 54 97 34 88Z" fill="#8e1a17"/><rect x="42" y="66" width="76" height="14" rx="6" fill="#e8bb74" stroke="#8a5426" stroke-width="5"/><path d="M56 48V32M80 46V22M104 48V32" stroke="#4b4742" stroke-width="4" stroke-linecap="round"/>`],
-      pineapple: ["toast topped with pineapple rings", "#5a7f7a", slice(80, 62, 1.25, "#e8bb74", "#8a5426", `<g fill="none" stroke="#f2c84b" stroke-width="7"><circle cx="-9" cy="-12" r="8"/><circle cx="10" cy="-4" r="8"/><circle cx="-7" cy="15" r="8"/></g>`)],
-      baguette: ["a long baguette", "#7a5a66", `<g transform="rotate(-24 80 60)"><rect x="8" y="46" width="144" height="28" rx="14" fill="#c98a42"/><path d="M34 50l12 18M62 50l12 18M90 50l12 18M118 50l12 18" stroke="#f4e2bd" stroke-width="5" stroke-linecap="round"/></g>`],
-      menu: ["four breakfasts labeled A to D", "#5b3d24", [["A", 14, 10], ["B", 84, 10], ["C", 14, 63], ["D", 84, 63]].map(([t, x, y], i) => `<rect x="${x}" y="${y}" width="62" height="47" rx="5" fill="#f4ead6"/>${label(x + 13, y + 30, t, 18, "#8e1a17")}${[slice(x + 42, y + 25, 0.38, "#e8bb74", "#8a5426"), `<ellipse cx="${x + 42}" cy="${y + 24}" rx="14" ry="11" fill="#fff" stroke="#d9ccb2" stroke-width="2"/><circle cx="${x + 42}" cy="${y + 24}" r="5" fill="#f2b632"/>`, `<circle cx="${x + 42}" cy="${y + 24}" r="9" fill="none" stroke="#c98a42" stroke-width="8"/>`, `<path d="M${x + 27} ${y + 32}q2-20 15-20t15 20q-5-9-15-9t-15 9Z" fill="#a4692f"/>`][i]}`).join("")],
-      confetti: ["confetti and nothing else", "#8e1a17", Array.from({ length: 24 }, (_, i) => { const x = (i % 6) * 26 + 8 + (i * 7) % 13, y = (i / 6 | 0) * 29 + 7 + (i * 11) % 17; return `<rect x="${x}" y="${y}" width="10" height="5" rx="1" fill="${["#d8b26a", "#f4ead6", "#6b7a4a", "#c98f5a", "#7f95a0"][i % 5]}" transform="rotate(${i * 47} ${x + 5} ${y + 2})"/>`; }).join("")],
-      bee: ["a honeybee", "#d8a62f", `<ellipse cx="72" cy="38" rx="15" ry="22" fill="#f4ead6" transform="rotate(-20 72 38)"/><ellipse cx="96" cy="38" rx="15" ry="22" fill="#f4ead6" transform="rotate(20 96 38)"/><ellipse cx="82" cy="70" rx="38" ry="24" fill="#f2c84b" stroke="#1c1a18" stroke-width="4"/><path d="M70 48V92M86 46V94M102 51V89" stroke="#1c1a18" stroke-width="8"/><circle cx="54" cy="66" r="4" fill="#1c1a18"/><path d="M46 54L36 42" stroke="#1c1a18" stroke-width="3" stroke-linecap="round"/>`],
-      bowl: ["a bowl of seasonal food", "#7d8a63", `<circle cx="62" cy="50" r="16" fill="#c0602a"/><circle cx="90" cy="46" r="18" fill="#8e1a17"/><circle cx="110" cy="54" r="13" fill="#d8a62f"/><path d="M30 58H130C130 88 108 102 80 102S30 88 30 58Z" fill="#f4ead6"/><path d="M90 30q2-12 12-14" stroke="#3f5a2a" stroke-width="5" fill="none" stroke-linecap="round"/>`]
+      loaf: "a perfect loaf of bread",
+      logo: "the bakery's logo",
+      plain: "one plain slice of bread",
+      burnt: "badly burnt toast with a sad face",
+      shades: "four slices from pale to burnt, numbered 1 to 4",
+      steps: "a three-step guide",
+      cat: "a cat stealing a slice of toast",
+      split: "buttered toast next to toast with jam",
+      moon: "toast glowing under a night sky",
+      googly: "a lumpy loaf with googly eyes",
+      hotdog: "a hot dog",
+      clock: "a baking timeline with four times on it",
+      chart: "a chart matching breads to spreads",
+      crumbs: "an empty plate with a few crumbs",
+      flat: "a flat loaf next to a tall one",
+      soup: "a bowl of soup with bread on the side",
+      bagel: "a bagel with a dotted cutting line",
+      bite: "toast with one enormous bite missing",
+      dog: "a hopeful dog staring at you",
+      toaster: "a toaster with a dial",
+      cuts: "one toast cut in rectangles and one in triangles",
+      blank: "toast with a question mark on it",
+      mascots: "two mascots, a baguette A and a croissant B",
+      sandwich: "an ordinary sandwich",
+      tower: "a sandwich stacked absurdly high",
+      recipe: "a recipe card with amounts",
+      baker: "a smiling baker",
+      knives: "three knives, each matched to a bread",
+      dips: "three small bowls of dip",
+      butter: "a stick of butter full of crumbs",
+      dad: "a slice of toast with a mustache",
+      sleepy: "toast that is barely awake, holding a coffee",
+      shop: "the front of the bakery",
+      jamdown: "toast that landed jam side down",
+      pineapple: "toast topped with pineapple rings",
+      baguette: "a long baguette",
+      menu: "four breakfasts labeled A to D",
+      confetti: "confetti and nothing else",
+      bee: "a honeybee",
+      bowl: "a bowl of seasonal food",
+    };
+    /* Two are still put together here: confetti, and our own loaf */
+    const MADE = {
+      googly: `<rect width="160" height="120" fill="#93a07a"/><image href="../../art/loaf.webp" x="34" y="9" width="92" height="88"/>`,
+      confetti: `<rect width="160" height="120" fill="#8e1a17"/>${Array.from({ length: 24 }, (_, i) => { const x = (i % 6) * 26 + 8 + (i * 7) % 13, y = (i / 6 | 0) * 29 + 7 + (i * 11) % 17; return `<rect x="${x}" y="${y}" width="10" height="5" rx="1" fill="${["#d8b26a", "#f4ead6", "#6b7a4a", "#c98f5a", "#7f95a0"][i % 5]}" transform="rotate(${i * 47} ${x + 5} ${y + 2})"/>`; }).join("")}`
     };
     function draw(id, hide) {
-      const [alt, back, art] = PICS[id];
-      return `<svg viewBox="0 0 160 120" ${hide ? 'aria-hidden="true"' : `role="img" aria-label="Picture: ${alt}"`}><rect width="160" height="120" fill="${back}"/>${art}</svg>`;
+      return `<svg viewBox="0 0 160 106" ${hide ? 'aria-hidden="true"' : `role="img" aria-label="Picture: ${PICS[id]}"`}>${MADE[id] || `<image href="../art/post-${id}.webp" width="160" height="106" preserveAspectRatio="xMidYMid slice"/>`}</svg>`;
     }
 
     /* MADE-UP TESTS. part is the only thing that differs. The first value in vs won. */
@@ -366,7 +371,7 @@
         ...PARTS.map(p => [NAMES[p], last.post[p].fit === run.goal ? "Fit the goal" : `Missed: ${last.post[p].note}`])];
       const right = Object.fromEntries(PARTS.map(p => [p, run.options[p].find(o => o.fit === run.goal)]));
       const answer = won ? "" : `<div id="answer"><p><b>This would have won: ${score(right, run.goal)} ${run.goal}</b></p><div class="post wide">${draw(right.pic.value)}<span class="copy"><b>${right.words.value}</b><span>${right.ask.value}</span></span></div></div>`;
-      show(`<h1 tabindex="-1">${rank}</h1><p>${story}</p>
+      show(`<img class="buddy" src="../art/loaf-${won ? "glad" : "unsure"}.webp" alt=""><h1 tabindex="-1">${rank}</h1><p>${story}</p>
         <dl class="stats">${rows.map(([k, v]) => `<div><dt>${k}</dt><dd>${v}</dd></div>`).join("")}</dl>
         ${answer}
         <p><b>A good bet:</b> ${RULES[run.goal]}</p>
