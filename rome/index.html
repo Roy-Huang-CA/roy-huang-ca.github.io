@@ -149,15 +149,21 @@ const RUBBLE = Array.from({length: 60}, () => { const a = rnd() * TAU, r = 1.05 
 const HAND = [[[-8, -4], [-2, -38], [7, -44], [14, -37], [8, -8], [33, -8], [39, -2], [37, 6], [39, 12], [35, 18], [36, 24], [31, 29], [28, 36], [-8, 36], [-8, -4]], [[-30, -5], [-14, -5], [-14, 38], [-30, 38], [-30, -5]], [[20, 6], [37, 6]], [[20, 18], [35, 18]]];
 
 /* ---------- stage ---------- */
-const sky = $("sky"), ink = $("ink"), x = ink.getContext("2d"), still = matchMedia("(prefers-reduced-motion: reduce)"), gl = sky.getContext("webgl", {antialias: false, powerPreference: "low-power"});
-let W = 1, H = 1, dpr = 1, phone = false, U = 1, S = 1, sharp = matchMedia("(max-width: 48rem), (pointer: coarse)").matches ? .6 : 1, calm = still.matches, loc = null; const mid = {x: 0, y: 0}, court = {x: 0, y: 0};
+let x = $("ink").getContext("2d");   /* where things are drawn right now */
+const sky = $("sky"), ink = $("ink"), still = matchMedia("(prefers-reduced-motion: reduce)"), gl = sky.getContext("webgl", {antialias: false, powerPreference: "low-power"});
+let W = 1, H = 1, dpr = 1, phone = false, U = 1, S = 1, sharp = matchMedia("(max-width: 48rem), (pointer: coarse)").matches ? .6 : 1, calm = still.matches, loc = null, skyDone = !gl; const mid = {x: 0, y: 0}, court = {x: 0, y: 0};
 if (gl) {
   const make = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); return s; }, pr = gl.createProgram();
   gl.attachShader(pr, make(gl.VERTEX_SHADER, "attribute vec2 a; void main(){ gl_Position = vec4(a, 0., 1.); }")); gl.attachShader(pr, make(gl.FRAGMENT_SHADER, $("paint").textContent)); gl.linkProgram(pr);
+  /* the graphics card prepares the sky on the side, so the page never waits for it */
+  const side = gl.getExtension("KHR_parallel_shader_compile"), asked = performance.now(), finish = () => {
+  if (gl.isContextLost()) { skyDone = true; return; }
+  if (side && !gl.getProgramParameter(pr, side.COMPLETION_STATUS_KHR)) { if (performance.now() - asked > 2500) skyDone = true; return setTimeout(finish, skyDone ? 250 : 25); } skyDone = true;   /* after 2.5 seconds the map shows without its sky, which joins when it is ready */
   if (gl.getProgramParameter(pr, gl.LINK_STATUS)) {
     gl.useProgram(pr); gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); const a = gl.getAttribLocation(pr, "a"); gl.enableVertexAttribArray(a); gl.vertexAttribPointer(a, 2, gl.FLOAT, false, 0, 0);
     loc = Object.fromEntries(["R", "O", "T", "D", "Y", "Z", "L", "C"].map(n => [n, gl.getUniformLocation(pr, n)]));
   } else console.error(gl.getProgramInfoLog(pr), gl.getShaderInfoLog(gl.getAttachedShaders(pr)[1]));
+  }; finish();
 }
 /* dive: 0 is the whole chart, 1 is up close. Near things grow more than far ones, so it feels like flying in */
 let dive = 0, diveTo = 0, base = null, slowed = 0;
@@ -275,7 +281,8 @@ addEventListener("keydown", e => {
 /* ---------- drawing ---------- */
 const rgb = (c, a = 1) => `rgba(${c[0]},${c[1]},${c[2]},${a})`, ease = t => t * t * (3 - 2 * t), GOLD = [255, 214, 140], lamps = {};
 /* soft lights are drawn once per color, then stamped */
-function lamp(c) { const id = c.join(); if (lamps[id]) return lamps[id]; const m = document.createElement("canvas"), q = m.getContext("2d"); m.width = m.height = 64; const f = q.createRadialGradient(32, 32, 0, 32, 32, 32); f.addColorStop(0, "#fff"); f.addColorStop(.13, rgb(c, .95)); f.addColorStop(.38, rgb(c, .24)); f.addColorStop(1, rgb(c, 0)); q.fillStyle = f; q.fillRect(0, 0, 64, 64); return lamps[id] = m; }
+const byColor = new Map();
+function lamp(c) { const known = byColor.get(c); if (known) return known; const id = c.join(); if (lamps[id]) { if (byColor.size < 60) byColor.set(c, lamps[id]); return lamps[id]; } const m = document.createElement("canvas"), q = m.getContext("2d"); m.width = m.height = 64; const f = q.createRadialGradient(32, 32, 0, 32, 32, 32); f.addColorStop(0, "#fff"); f.addColorStop(.13, rgb(c, .95)); f.addColorStop(.38, rgb(c, .24)); f.addColorStop(1, rgb(c, 0)); q.fillStyle = f; q.fillRect(0, 0, 64, 64); return lamps[id] = m; }
 const mists = {};
 function mist(px, py, r, c, a) { const id = c.join(); if (!mists[id]) { const m = mists[id] = document.createElement("canvas"), q = m.getContext("2d"); m.width = m.height = 128; const f = q.createRadialGradient(64, 64, 0, 64, 64, 64); f.addColorStop(0, rgb(c, .8)); f.addColorStop(.3, rgb(c, .34)); f.addColorStop(.65, rgb(c, .08)); f.addColorStop(1, rgb(c, 0)); q.fillStyle = f; q.fillRect(0, 0, 128, 128); } x.globalAlpha = clamp(a, 0, 1); x.drawImage(mists[id], px - r, py - r, r * 2, r * 2); }
 const glow = (px, py, r, c, a) => { x.globalAlpha = clamp(a, 0, 1); x.drawImage(lamp(c), px - r, py - r, r * 2, r * 2); };
@@ -326,73 +333,89 @@ function roads(s) {
   const q = s.roads.map(r => road(s, r)); x.strokeStyle = rgb(s.c); x.lineWidth = .8; x.globalAlpha = (inside ? .05 : .10) + s.heat * .24; x.beginPath(); for (const [a, m, e] of q) { x.moveTo(a[0], a[1]); x.quadraticCurveTo(m.x, m.y, e.x, e.y); } x.stroke();
   if (!calm) for (const p of s.sparks) { const [a, m, e] = q[p.r], t = (time * p.v + p.t) % 1, i = 1 - t; glow(i*i*a[0] + 2*t*i*m.x + t*t*e.x, i*i*a[1] + 2*t*i*m.y + t*t*e.y, 6, s.c, Math.sin(t * Math.PI) * .9); }
 }
+/* each numeral is written once and then only placed: setting type in a new size on every frame is slow */
+const plates = {}; document.fonts?.ready.then(() => { for (const k in plates) delete plates[k]; });
+function plate(n, color) { const id = n + color; if (plates[id]) return plates[id]; const c = plates[id] = document.createElement("canvas"), g = c.getContext("2d"); g.font = "600 64px Cinzel, Georgia, serif"; c.width = Math.ceil(g.measureText(n).width) + 12; c.height = 84; g.font = "600 64px Cinzel, Georgia, serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillStyle = color; g.fillText(n, c.width / 2, 42); return c; }
 /* the dial around the arena: one numeral for each discovery */
 function dial() {
   const loop = (r, a, w) => { x.globalAlpha = a; x.lineWidth = w; x.beginPath(); for (let i = 0; i <= 90; i++) { const p = P([Math.cos(i / 90 * TAU) * r, 0, Math.sin(i / 90 * TAU) * r]); i ? x.lineTo(p[0], p[1]) : x.moveTo(p[0], p[1]); } x.stroke(); };
   x.strokeStyle = rgb(GOLD); loop(146, .34, 1); loop(176, .5, 1.2); loop(181, .22, 1);
   x.globalAlpha = .4; x.lineWidth = 1; x.beginPath(); for (let i = 0; i < 120; i++) { const t = i / 120 * TAU, a = P([Math.cos(t) * 181, 0, Math.sin(t) * 181]), b = P([Math.cos(t) * (i % 8 ? 185 : 192), 0, Math.sin(t) * (i % 8 ? 185 : 192)]); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); } x.stroke();
   x.textAlign = "center"; x.textBaseline = "middle";
-  ROMAN.forEach((n, i) => { const t = (i + .5) / 15 * TAU + .3, p = P([Math.cos(t) * 161, 0, Math.sin(t) * 161]), on = inside || i < found.length; if (inside && p[2] < 0 && Math.abs(p[0] - mid.x) < 118 * S) return;   /* behind the building */ const hot = on && !inside && i === found.length - 1 ? flash : 0; if (on && !inside) glow(p[0], p[1], (17 + hot * 40) * S * .7, GOLD, .45 + hot * .5); x.globalAlpha = inside ? .3 : on ? 1 : .42; x.fillStyle = on ? "#fff1cf" : rgb(GOLD); x.font = `600 ${Math.max(9, 11.5 * S * p[3])}px Cinzel, Georgia, serif`; x.fillText(n, p[0], p[1]); });
+  ROMAN.forEach((n, i) => { const t = (i + .5) / 15 * TAU + .3, p = P([Math.cos(t) * 161, 0, Math.sin(t) * 161]), on = inside || i < found.length; if (inside && p[2] < 0 && Math.abs(p[0] - mid.x) < 118 * S) return;   /* behind the building */ const hot = on && !inside && i === found.length - 1 ? flash : 0; if (on && !inside) glow(p[0], p[1], (17 + hot * 40) * S * .7, GOLD, .45 + hot * .5); x.globalAlpha = inside ? .3 : on ? 1 : .42; const c = plate(n, on ? "#fff1cf" : rgb(GOLD)), z = Math.max(9, 11.5 * S * p[3]) / 64; x.drawImage(c, p[0] - c.width / 2 * z, p[1] - 42 * z, c.width * z, c.height * z); });
 }
 /* ---------- the Colosseum on the homepage: cut once in 3D, then drawn from back to front, so near walls hide far ones ---------- */
 /* how high the wall still stands, all the way around. The broken side is what makes it the Colosseum */
 const RUIN = [[0, 80], [.455, 80], [.458, 62], [.475, 60], [.49, 51], [.505, 42], [.535, 40], [.565, 39], [.58, 34], [.605, 30], [.63, 32], [.648, 39], [.69, 41], [.715, 46], [.735, 55], [.752, 60], [.8, 61], [.818, 67], [.834, 75], [.84, 80], [1, 80]];
 const JAG = Array.from({length: 150}, () => Math.round((rnd() - .5) * 3) / 3), topAt = u => { u = (u % 1 + 1) % 1; let i = 1; while (RUIN[i][0] < u) i++; const [a, h] = RUIN[i - 1], [b, g] = RUIN[i], y = h + (g - h) * (u - a) / (b - a); return y > 79.9 ? 80 : y + JAG[u * 149 | 0] * 3.4; };
-let bays = [], cut = 0;
+/* Every line is cut once and kept as plain numbers. Each frame moves all points together, then draws everything of one brightness in one stroke: about 80 strokes in place of 1,000 */
+let bays = [], cut = 0, pool = [], runs = [], flat = null, PX = null, PY = null, inner = null;
+const lay = pts => { runs.push([pool.length / 3, pts.length]); for (const p of pts) pool.push(p[0], p[1], p[2]); return runs.length - 1; };
+const MELT = [.02, .1, .22, .36, .52, .68];   /* how the lowest arches appear out of the dark, from the ground up */
 function quarry(n) {
-  cut = n; bays = []; const w = TAU / n, line = (t, y, k, s) => Array.from({length: 3}, (_, i) => oval(t + w * i / 2, y, s)), arc = (t, y, half, foot, rise) => { const l = [oval(t + w * (.5 - half), y)]; for (let k = 0; k <= 14; k++) l.push(oval(t + w * (.5 - half * Math.cos(k / 14 * Math.PI)), y + foot + rise * Math.sin(k / 14 * Math.PI))); l.push(oval(t + w * (.5 + half), y)); return l; };
+  cut = n; bays = []; pool = []; runs = []; const w = TAU / n, SEG = 8;
   for (let i = 0; i < n; i++) {
-    const t = i / n * TAU, crest = Array.from({length: 9}, (_, k) => topAt((i + k / 8) / n)), most = Math.max(...crest), least = Math.min(...crest), tiers = [];
+    const t = i / n * TAU, crest = Array.from({length: 9}, (_, k) => topAt((i + k / 8) / n)), most = Math.max(...crest), least = Math.min(...crest);
+    const top = s => { const k = clamp(s, 0, 1) * 8, a = Math.min(7, k | 0); return crest[a] + (crest[a + 1] - crest[a]) * (k - a); }, at = (s, y, r) => oval(t + w * s, y, r);
+    const b = {t: t + w / 2, stone: [], base: MELT.map(() => []), low: MELT.map(() => []), arch: [], fine: [], post: [], ledge: [], rail: []};
     for (let q = 0; q < 4; q++) {
-      const y = q * 20; if (most <= y + .5) break; const attic = q === 3, c = {q, torn: least < y + 19.9};
-      c.wall = [oval(t, y), oval(t + w / 2, y), oval(t + w, y), ...crest.map((h, k) => oval(t + w * k / 8, Math.max(y, Math.min(h, y + 20)))).reverse()];
-      const box = (a, b, lo, hi) => [oval(t + w * a, y + lo), oval(t + w * b, y + lo), oval(t + w * b, y + hi), oval(t + w * a, y + hi), oval(t + w * a, y + lo)];
-      c.hole = attic ? i % 2 ? box(.34, .66, 5.5, 13.5) : null : arc(t, y + .8, .29, 9, 5.6);
-      c.fine = attic ? i % 2 ? [box(.28, .72, 4.4, 14.6)] : [] : [arc(t, y + .8, .36, 9, 6.9)];
-      const post = attic ? 1 : 0; for (const s of post ? [0] : [-.055, .055]) c.fine.push([oval(t + w * s, y + 1.4), oval(t + w * s, y + 16.2)]);
-      if (!attic) c.fine.push([oval(t - w * .095, y + 16.4), oval(t + w * .095, y + 16.4)], [oval(t - w * .095, y + 1.3), oval(t + w * .095, y + 1.3)]);
-      c.ledge = [line(t, y + 18, 0, 1.004), line(t, y + 20, 0, 1.022)]; tiers.push(c);
+      const y = q * 20; if (most <= y + .5) break; const attic = q === 3, torn = least < y + 19.9, roof = s => Math.min(top(s), y + 20);
+      /* lines are cut off where the wall is broken */
+      const line = (list, pts, r) => { if (!torn) return void list.push(lay(pts.map(p => at(p[0], p[1], r)))); let run = []; const flush = () => { if (run.length > 1) list.push(lay(run)); run = []; }; pts.forEach((p, k) => { const o = pts[k - 1], m = o ? Math.max(1, Math.ceil(Math.max(Math.abs(p[0] - o[0]) / .08, Math.abs(p[1] - o[1]) / 1.5))) : 1; for (let j = 1; j <= m; j++) { const s = o ? o[0] + (p[0] - o[0]) * j / m : p[0], h = o ? o[1] + (p[1] - o[1]) * j / m : p[1]; h <= top(s) ? run.push(at(s, h, r)) : flush(); } }); flush(); };
+      /* a piece of wall between two sides, from a floor to a ceiling */
+      const slab = (list, a, c, floor, ceil) => { const m = torn || typeof floor === "function" ? SEG : 1, lo = [], hi = []; for (let k = 0; k <= m; k++) { const s = a + (c - a) * k / m, f = typeof floor === "function" ? floor(s) : floor, u = Math.max(f, Math.min(ceil, roof(s))); lo.push(at(s, f)); hi.push(at(s, u)); } list.push(lay([...lo, ...hi.reverse()])); };
+      const half = .29, foot = y + 9.8, vault = s => foot + 5.6 * Math.sqrt(Math.max(0, 1 - ((s - .5) / half) ** 2)), bow = (h, rise) => Array.from({length: SEG + 1}, (_, k) => [.5 - h * Math.cos(k / SEG * Math.PI), foot + rise * Math.sin(k / SEG * Math.PI)]);
+      if (attic) {
+        if (i % 2) { slab(b.stone, 0, .34, y, y + 20); slab(b.stone, .34, .66, y, y + 5.5); slab(b.stone, .34, .66, y + 13.5, y + 20); slab(b.stone, .66, 1, y, y + 20); const box = (a, c, lo, hi) => [[a, lo], [c, lo], [c, hi], [a, hi], [a, lo]]; line(b.arch, box(.34, .66, y + 5.5, y + 13.5)); line(b.fine, box(.28, .72, y + 4.4, y + 14.6)); } else slab(b.stone, 0, 1, y, y + 20);
+        line(b.post, [[0, y + 1.4], [0, y + 16.2]]);
+      } else if (q === 0) {
+        MELT.forEach((_, m) => { const lo = m * 1.63, hi = (m + 1) * 1.63; for (const [a, c] of [[0, .21], [.79, 1]]) slab(b.base[m], a, c, lo, hi); for (const s of [.21, .79, .14, .86, -.055, .055]) b.low[m].push(lay([at(s, lo), at(s, hi)])); });
+        slab(b.stone, 0, .21, foot, y + 20); slab(b.stone, .21, .79, vault, y + 20); slab(b.stone, .79, 1, foot, y + 20); line(b.arch, bow(half, 5.6)); line(b.fine, bow(.36, 6.9));
+        for (const s of [-.055, .055]) line(b.post, [[s, foot], [s, 16.2]]); line(b.fine, [[-.095, 16.4], [.095, 16.4]]);
+      } else {
+        slab(b.stone, 0, .21, y, y + 20); slab(b.stone, .21, .79, vault, y + 20); slab(b.stone, .79, 1, y, y + 20);
+        line(b.arch, [[.21, y + .8], ...bow(half, 5.6), [.79, y + .8]]); line(b.fine, [[.14, y + .8], ...bow(.36, 6.9), [.86, y + .8]]);
+        for (const s of [-.055, .055]) line(b.post, [[s, y + 1.4], [s, y + 16.2]]); for (const h of [1.3, 16.4]) line(b.fine, [[-.095, y + h], [.095, y + h]]);
+      }
+      if (q < 3 && !torn) { b.rail.push(lay([at(0, y + 18, 1.004), at(.5, y + 18, 1.004), at(1, y + 18, 1.004)])); b.ledge.push(lay([at(0, y + 20, 1.022), at(.5, y + 20, 1.022), at(1, y + 20, 1.022)])); }
     }
-    bays.push({t: t + w / 2, tiers, rim: crest.map((h, k) => oval(t + w * k / 8, h, h > 79.9 ? 1.022 : 1)), back: crest.map((h, k) => oval(t + w * k / 8, h, .95)), torn: least < 79.9});
+    const rim = crest.map((h, k) => at(k / 8, h, h > 79.9 ? 1.022 : 1)), back = crest.map((h, k) => at(k / 8, h, .95));
+    b.rim = [lay(rim)]; b.lip = [lay(back)]; b.cap = [lay([...rim, ...back.slice().reverse()])]; bays.push(b);
   }
+  /* seats, the little arcade around the arena, and the stairs. Each piece knows its direction, because only the far side is drawn */
+  const bit = (list, t, pts) => list.push([t, lay(pts)]); inner = {seats: [], arcade: [], stairs: [], floor: lay(Array.from({length: 48}, (_, i) => oval(i / 48 * TAU, 1, .5)))};
+  for (const [s, y] of [...(phone ? SEATS.filter((_, i) => i % 2 === 0) : SEATS), [.55, 11], [.55, 2]]) for (let i = 0; i < 48; i++) { const t = i / 48 * TAU; bit(inner.seats, t + TAU / 96, [oval(t, y, s), oval(t + TAU / 96, y, s), oval(t + TAU / 48, y, s)]); }
+  for (let i = 0; i < 40; i++) { const u = TAU / 40, t = i * u; bit(inner.arcade, t + u / 2, [oval(t + u * .18, 2, .55), ...Array.from({length: 7}, (_, q) => oval(t + u * (.5 - .32 * Math.cos(q / 6 * Math.PI)), 6 + 3 * Math.sin(q / 6 * Math.PI), .55)), oval(t + u * .82, 2, .55)]); }
+  for (let i = 0; i < 12; i++) { const t = (i + .5) / 12 * TAU; bit(inner.stairs, t, [oval(t, 14, .62), oval(t, 50, .9)]); }
+  flat = new Float32Array(pool); PX = new Float32Array(pool.length / 3); PY = new Float32Array(pool.length / 3); pool = [];
 }
-/* seats, the little arcade around the arena, and the stairs */
 const SEATS = [[.62, 14], [.69, 23], [.76, 32], [.83, 41], [.9, 50]], NEAR = [255, 232, 186], SIDE = [226, 180, 116], FAR = [196, 142, 88];
-const trace = (l, close) => { l.forEach((p, i) => { const q = P(p); i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); }); if (close) x.closePath(); };
+const trail = (id, close) => { const [a, n] = runs[id]; x.moveTo(PX[a], PY[a]); for (let i = a + 1; i < a + n; i++) x.lineTo(PX[i], PY[i]); if (close) x.closePath(); };
 function colosseum() {
   const n = phone ? 40 : 52; if (cut !== n) quarry(n);
-  const k = clamp(S / 2.4, .62, 1.5), turnOf = b => Math.sin(b.t - spin - sway), order = bays.map(b => [turnOf(b), b]).sort((a, b) => a[0] - b[0]), low = P([0, 5, 0]);
+  for (let i = 0, j = 0; i < flat.length; i += 3, j++) { const a = flat[i], y = flat[i + 1], c = flat[i + 2], X = a * cY + c * sY, Z = c * cY - a * sY, k = 900 / (900 - y * sP - Z * cP) * S; PX[j] = mid.x + X * k; PY[j] = mid.y + (28 - y * cP + Z * sP) * k; }
+  const k = clamp(S / 2.4, .62, 1.5), far = spin + sway, low = P([0, 5, 0]), near = Array.from({length: 8}, () => []), away = Array.from({length: 4}, () => []);
+  for (const b of bays) { const z = Math.sin(b.t - far); z > 0 ? near[Math.min(7, z / .6 * 8 | 0)].push(b) : away[Math.min(3, -z * 4 | 0)].push(b); }
   x.globalCompositeOperation = "source-over"; x.lineJoin = x.lineCap = "round";
-  const draw = (z, b) => {
-    const front = z > 0, face = Math.abs(z), tone = front ? SIDE.map((v, i) => v + (NEAR[i] - v) * Math.min(1, face * 1.5)) : FAR, a = front ? .42 + .53 * Math.min(1, face * 1.7) : .2 + .26 * face, thin = front ? .6 + .4 * Math.min(1, face * 2) : .8;
-    for (const c of b.tiers) {
-      let ink = rgb(tone), stone = front ? "rgba(22,6,7,.9)" : "rgba(24,8,8,.8)";
-      /* the lowest arches melt into the dark, where the heading is */
-      if (c.q === 0) { const m = b.tiers[0].wall[1], u = P([m[0], 17, m[2]])[1], d = P([m[0], 1, m[2]])[1], g = x.createLinearGradient(0, u, 0, d), h = x.createLinearGradient(0, u, 0, d); g.addColorStop(0, rgb(tone)); g.addColorStop(.45, rgb(tone, .55)); g.addColorStop(1, rgb(tone, 0)); h.addColorStop(0, stone); h.addColorStop(1, "rgba(22,6,7,0)"); ink = g; stone = h; }
-      if (c.torn) { x.save(); x.beginPath(); trace(c.wall, true); x.clip(); }
-      x.globalAlpha = 1; x.fillStyle = stone; x.beginPath(); trace(c.wall, true); if (c.hole) trace(c.hole, true); x.fill("evenodd");
-      x.strokeStyle = ink;
-      if (front && !phone || c.q === 3) { x.globalAlpha = a * (front ? .5 : .6); x.lineWidth = .75 * k * thin; x.beginPath(); for (const l of c.fine) trace(l); x.stroke(); }
-      else { x.globalAlpha = a * .5; x.lineWidth = .7 * k; x.beginPath(); for (const l of c.fine.slice(1, 3)) trace(l); x.stroke(); }
-      if (c.hole) { x.globalAlpha = a * .92; x.lineWidth = (front ? 1.25 : .85) * k * thin; x.beginPath(); trace(c.hole); x.stroke(); }
-      if (c.torn) x.restore();
-      if (!c.torn && c.q < 3) { if (front) { x.globalAlpha = .1 * a; x.lineWidth = 7 * k; x.beginPath(); trace(c.ledge[1]); x.stroke(); } x.globalAlpha = a; x.lineWidth = (front ? 1.5 : .9) * k; x.beginPath(); trace(c.ledge[1]); x.stroke(); x.globalAlpha = a * .6; x.lineWidth = .8 * k; x.beginPath(); trace(c.ledge[0]); x.stroke(); }
-    }
-    /* the top of the wall has a thickness: two edges with a little light between them */
-    x.fillStyle = rgb(tone, front ? .15 : .08); x.globalAlpha = 1; x.beginPath(); trace([...b.rim, ...b.back.slice().reverse()], true); x.fill();
-    x.strokeStyle = rgb(tone); x.globalAlpha = a * .55; x.lineWidth = .8 * k; x.beginPath(); trace(b.back); x.stroke();
-    if (front) { x.globalAlpha = .13 * a; x.lineWidth = 8 * k; x.beginPath(); trace(b.rim); x.stroke(); }
-    x.globalAlpha = Math.min(1, a * 1.1); x.lineWidth = (front ? 1.7 : 1.05) * k; x.beginPath(); trace(b.rim); x.stroke();
+  const stroke = (set, part, color, ...coats) => { let any = false; x.beginPath(); for (const b of set) for (const id of b[part]) { trail(id); any = true; } if (!any) return; x.strokeStyle = color; for (const [a, w] of coats) { x.globalAlpha = Math.min(1, a); x.lineWidth = w * k; x.stroke(); } };
+  const fill = (sets, part, color, a, m) => { x.fillStyle = color; x.globalAlpha = a; x.beginPath(); for (const set of sets) for (const b of set) for (const id of m === undefined ? b[part] : b[part][m]) trail(id, true); x.fill(); };
+  const wall = (sets, front) => {
+    const dark = front ? "rgb(22,6,7)" : "rgb(24,8,8)", solid = front ? .9 : .8; MELT.forEach((v, m) => fill(sets, "base", dark, solid * v, m)); fill(sets, "stone", dark, solid);
+    sets.forEach((set, i) => {
+      if (!set.length) return; const face = front ? (i + .5) / 8 * .6 : (i + .5) / 4, lit = Math.min(1, face * 1.6), color = rgb(front ? SIDE.map((v, j) => Math.round(v + (NEAR[j] - v) * lit)) : FAR), a = front ? .42 + .53 * lit : .2 + .26 * face, thin = front ? .6 + .4 * Math.min(1, face * 2) : 1;
+      MELT.forEach((v, m) => { x.beginPath(); for (const b of set) for (const id of b.low[m].slice(0, front && !phone ? 6 : 2)) trail(id); x.strokeStyle = color; x.globalAlpha = a * v * .8; x.lineWidth = .95 * k * thin; x.lineCap = "butt"; x.stroke(); x.lineCap = "round"; });
+      if (front && !phone) stroke(set, "fine", color, [a * .5, .75 * thin]); stroke(set, "post", color, [a * .5, .72 * thin]); stroke(set, "arch", color, [a * .92, (front ? 1.25 : .85) * thin]);
+      stroke(set, "ledge", color, ...(front ? [[a * .1, 7], [a, 1.5]] : [[a, .9]])); stroke(set, "rail", color, [a * .6, .8]);
+      /* the top of the wall has a thickness: two edges with a little light between them */
+      fill([set], "cap", color, front ? .15 : .08); stroke(set, "lip", color, [a * .55, .8]); stroke(set, "rim", color, ...(front ? [[a * .13, 8], [a * 1.1, 1.7]] : [[a * 1.1, 1.05]]));
+    });
   };
-  for (const [z, b] of order) if (z <= 0) draw(z, b);
-  /* inside: light, seats and arena. Only the far side of the seats, the near side would hide the arena */
-  x.globalCompositeOperation = "lighter"; mist(low[0], low[1] - 14 * S, 122 * S, [255, 160, 78], .52 + (calm ? 0 : .06 * Math.sin(time * .8))); x.globalCompositeOperation = "source-over";
-  const bow = (s, y, a, w, col = SIDE) => { for (let i = 0; i < 36; i++) { const t = spin + sway + Math.PI + i / 36 * Math.PI, z = Math.sin((i + .5) / 36 * Math.PI); x.strokeStyle = rgb(col); x.globalAlpha = a * Math.min(1, z * 1.6); x.lineWidth = w * k; x.beginPath(); trace([oval(t, y, s), oval(t + Math.PI / 72, y, s), oval(t + Math.PI / 36, y, s)]); x.stroke(); } };
-  (phone ? SEATS.filter((_, i) => i % 2 === 0) : SEATS).forEach(([s, y]) => bow(s, y, .42, .85)); bow(.55, 11, .55, 1); bow(.55, 2, .4, .8);
-  for (let i = 0; i < 40; i++) { const t = i / 40 * TAU, z = -Math.sin(t - spin - sway); if (z < .1) continue; const w = TAU / 40, l = [oval(t + w * .18, 2, .55)]; for (let q = 0; q <= 8; q++) l.push(oval(t + w * (.5 - .32 * Math.cos(q / 8 * Math.PI)), 6 + 3 * Math.sin(q / 8 * Math.PI), .55)); l.push(oval(t + w * .82, 2, .55)); x.strokeStyle = rgb(SIDE); x.globalAlpha = .5 * Math.min(1, z * 1.6); x.lineWidth = .8 * k; x.beginPath(); trace(l); x.stroke(); }
-  for (let i = 0; i < 12; i++) { const t = (i + .5) / 12 * TAU, z = -Math.sin(t - spin - sway); if (z < .15) continue; x.setLineDash([1.6 * k, 2.6 * k]); x.globalAlpha = .4 * z; x.lineWidth = 3.2 * k; x.lineCap = "butt"; x.beginPath(); trace([oval(t, 14, .62), oval(t, 50, .9)]); x.stroke(); x.setLineDash([]); x.lineCap = "round"; }
-  x.fillStyle = "rgba(255,176,96,.1)"; x.globalAlpha = 1; x.beginPath(); trace(Array.from({length: 60}, (_, i) => oval(i / 60 * TAU, 1, .5)), true); x.fill(); x.strokeStyle = rgb(NEAR); x.globalAlpha = .4; x.lineWidth = .9 * k; x.stroke();
-  for (const [z, b] of order) if (z > 0) draw(z, b);
+  wall(away, false);
+  x.globalCompositeOperation = "lighter"; mist(low[0], low[1] - 14 * S, 122 * S, [255, 160, 78], .52 + (calm ? 0 : .06 * Math.sin(time * .8))); x.globalCompositeOperation = "source-over"; x.strokeStyle = rgb(SIDE);
+  const seen = (list, a, w, least = 0) => { const steps = [[], [], [], []]; for (const [t, id] of list) { const z = -Math.sin(t - far); if (z > least) steps[Math.min(3, z * 6 | 0)].push(id); } steps.forEach((ids, i) => { if (!ids.length) return; x.globalAlpha = a * (i + .7) / 3.7; x.lineWidth = w * k; x.beginPath(); for (const id of ids) trail(id); x.stroke(); }); };
+  seen(inner.seats, .46, .88); seen(inner.arcade, .5, .8, .08); x.lineCap = "butt"; x.setLineDash([1.6 * k, 2.6 * k]); seen(inner.stairs, .36, 3.2, .15); x.setLineDash([]); x.lineCap = "round";
+  x.fillStyle = "rgb(255,176,96)"; x.globalAlpha = .1; x.beginPath(); trail(inner.floor, true); x.fill(); x.strokeStyle = rgb(NEAR); x.globalAlpha = .4; x.lineWidth = .9 * k; x.stroke();
+  wall(near, true);
   x.globalCompositeOperation = "lighter"; x.lineCap = "butt"; x.lineJoin = "miter";
 }
 function arena() {
@@ -406,6 +429,24 @@ function arena() {
   x.strokeStyle = rgb([255, 180, 120]); x.lineWidth = 1; x.globalAlpha = .5; x.beginPath(); for (const r of RUBBLE) if (r[4] > back) { const p = P(r), z = r[3] * S * .6; x.rect(p[0] - z, p[1] - z * .6, z * 2, z * 1.2); } x.stroke();
   if (blaze > 0) for (let i = 0; i < 9; i++) { const t = i / 9 * TAU + time * .1, p = P(oval(t, 80)), g = x.createLinearGradient(p[0], p[1], p[0] + (p[0] - mid.x) * .5, p[1] - 260 * S); g.addColorStop(0, "rgba(255,220,150,.34)"); g.addColorStop(1, "rgba(255,220,150,0)"); x.strokeStyle = g; for (const w of [26, 18, 11, 5]) { x.globalAlpha = blaze * .2; x.lineWidth = w * S; x.beginPath(); x.moveTo(p[0], p[1]); x.lineTo(p[0] + (p[0] - mid.x) * .5, p[1] - 260 * S); x.stroke(); } }
 }
+/* ---------- kept pictures: the building and the constellations change very little from one frame to the next ----------
+   The building is redrawn every other time (every time while it is being spun fast), one constellation per frame. In between, the last picture is moved and scaled into place. */
+const panes = {}; let beat = 0, view = x, pace = 9;   /* pace: how many ms a frame takes lately. Slower devices always get every other one */
+function pane(id, cx, cy, half, tall, fresh, scale, paint) {
+  let p = panes[id]; const w = Math.ceil(half * 2 * dpr), h = Math.ceil(tall * 2 * dpr);
+  if (!p) { const c = document.createElement("canvas"); p = panes[id] = {c, g: c.getContext("2d"), scale: 0, w: 0}; fresh = true; }
+  if (fresh || Math.abs(scale / p.scale - 1) > .12 || p.dpr !== dpr) {
+    if (p.c.width < w || p.c.height < h || p.dpr !== dpr) { p.c.width = Math.max(w, p.dpr === dpr ? p.c.width : 0); p.c.height = Math.max(h, p.dpr === dpr ? p.c.height : 0); }
+    const g = p.g; g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.globalCompositeOperation = "source-over"; g.clearRect(0, 0, p.c.width, p.c.height); g.setTransform(dpr, 0, 0, dpr, -cx * dpr + w / 2, -cy * dpr + h / 2); g.globalCompositeOperation = "lighter";
+    x = g; paint(); x = view; Object.assign(p, {scale, w, h, dpr});
+  }
+  const k = scale / p.scale, W2 = p.w / dpr * k, H2 = p.h / dpr * k; x.globalAlpha = 1; x.drawImage(p.c, 0, 0, p.w, p.h, cx - W2 / 2, cy - H2 / 2, W2, H2);
+}
+function keepArena() { const quick = calm || pace < 19 && (Math.abs(push) > .012 || Math.abs(spin - (panes.arena?.spin ?? 9)) > .02); pane("arena", mid.x, mid.y - 6 * S, 132 * S, 100 * S, quick || beat % 2 === 0, S, () => { colosseum(); panes.arena.spin = spin; }); }
+/* at most one constellation per frame, and only once it has turned enough to see */
+let turned = 0;
+function keepSign(s) { const now = sway * 1.4 + spin * .25, due = turned !== beat && Math.abs(now - (s.at2 ?? 9)) > .006 + (s.heat > .01 ? -.006 : 0); if (due) { turned = beat; s.at2 = now; } if (!s.wide) { s.wide = Math.max(...s.dots.map(d => Math.hypot(d[0], d[2]))) + 14; s.tall = Math.max(70, ...s.dots.map(d => Math.abs(d[1]))) + 14; } pane(s.id, s.x, s.y, s.wide * s.k, s.tall * s.k, due, s.k, () => sign(s)); }
+
 function lightUp() {
   const L = new Float32Array(24), C = new Float32Array(24), k = sky.width / W, set = (n, px, py, v, c) => { L.set([px * k, py * k, v], n * 3); C.set(c.map(q => q / 255), n * 3); };
   SIGNS.forEach((s, n) => set(n, s.x, s.y, .42 + s.heat * .8, s.c)); set(6, mid.x, mid.y, .9 + back * .8 + flash, [255, 150, 74]); set(7, comet.x, comet.y, comet.a * .7, GOLD);
@@ -413,9 +454,9 @@ function lightUp() {
 }
 /* where a finished job goes: into the arena, or out to a place in the sky where it stays */
 const berth = k => { const n = Object.keys(JOBS).indexOf(k); return {x: W * (.07 + .86 * ((n * .618 + .1) % 1)), y: H * (phone ? .165 : .055) + (n % 3) * H * (phone ? .012 : .045)}; };
-let last = 0, slow = 0, awake = true, shown = false;
+let last = 0, slow = 0, awake = true, shown = false, warm = 0;
 function frame(now) {
-  requestAnimationFrame(frame); if (!awake) { last = now; return; } const raw = (now - last) / 1000 || 0; if (calm && raw < .09 && !grip && !drag && !turn) return; last = now; const dt = Math.min(raw, 1), e = calm ? 1 : 1 - Math.exp(-Math.min(dt, .05) * 5);
+  requestAnimationFrame(frame); if (!awake) { last = now; return; } if (inside && shown && now - last < (dive === 0 && diveTo === 0 ? 22 : 10.5)) return;   /* 60 to 90 pictures a second are plenty, and half of that while it is still behind the wall */ const raw = (now - last) / 1000 || 0; if (calm && raw < .09 && !grip && !drag && !turn) return; last = now; const dt = Math.min(raw, 1), e = calm ? 1 : 1 - Math.exp(-Math.min(dt, .05) * 5);
   if (dive !== diveTo) { dive += (diveTo - dive) * (calm ? 1 : 1 - Math.exp(-dt * 7)); if (Math.abs(diveTo - dive) < .002) dive = diveTo; approach(); }
   if (!calm) time += Math.min(dt, .05); idle += dt; flash = calm ? 0 : Math.max(0, flash - dt * .5);
   if (sharp > .45 && raw > .045 && raw < .5 && !calm) { if (++slow > 45) { sharp *= .7; slowed = slowed ? slowed * 1.25 : 1.25; slow = 0; size(); if (dive) approach(); } } else slow = Math.max(0, slow - 1);
@@ -434,10 +475,10 @@ function frame(now) {
   comet.a = 0; if (job?.step === 4) { const from = job.asks ? court : thread(job.a, job.b, .5), to = job.way === "out" ? berth(job.k) : {x: mid.x, y: mid.y}, wait = job.asks ? .7 : .1, t = calm ? 1 : clamp((job.at - wait) / 1.3, 0, 1); if (t > 0 && (t < 1 || job.way === "out")) Object.assign(comet, {t, from, to, x: from.x + (to.x - from.x) * ease(t), y: from.y + (to.y - from.y) * ease(t), a: 1}); }
   sY = Math.sin(spin + sway); cY = Math.cos(spin + sway); if (gl && loc) lightUp();
   x.setTransform(dpr, 0, 0, dpr, 0, 0); x.globalCompositeOperation = "source-over"; x.globalAlpha = 1; x.clearRect(0, 0, W, H);
-  if (!loc) { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#2b1433"); g.addColorStop(.7, "#e07a4a"); g.addColorStop(1, "#5a2320"); x.globalAlpha = clamp((back - .45) / .55, 0, 1) * .85; x.fillStyle = g; x.fillRect(0, 0, W, H); }
+  if (!loc && skyDone) { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#2b1433"); g.addColorStop(.7, "#e07a4a"); g.addColorStop(1, "#5a2320"); x.globalAlpha = clamp((back - .45) / .55, 0, 1) * .85; x.fillStyle = g; x.fillRect(0, 0, W, H); }
   x.globalCompositeOperation = "lighter";
   for (const k of sent) { if (job?.step === 4 && job.k === k && job.way === "out") continue; const b = berth(k); glow(b.x, b.y, 11, GOLD, calm ? .9 : .75 + .25 * Math.sin(time * 1.5 + b.x)); }
-  for (const s of SIGNS) roads(s); if (inside) weave(dt); dial(); arena(); for (const s of SIGNS) sign(s);
+  for (const s of SIGNS) roads(s); if (inside) weave(dt); dial(); if (inside) { beat++; pace += (Math.min(60, raw * 1000) - pace) * .05; x.globalCompositeOperation = "source-over"; keepArena(); x.globalCompositeOperation = "lighter"; SIGNS.forEach(keepSign); } else { arena(); for (const s of SIGNS) sign(s); }
   if (ghost) string(ghost.a, ghost.b, ghost.a.c, ghost.b.c, .55 * (calm ? 1 : Math.min(1, (4.5 - ghost.t) * 1.2)), calm ? 1 : ease(clamp(ghost.t / 2.6, .001, 1)));
   if (job) string(job.a, job.b, job.a.c, job.b.c, job.step === 4 ? Math.max(.15, 1 - job.at) : 1);
   if (pick && (mouse.on || told !== pick)) { const over = told && told !== pick ? told : mouse; string(pick, over, pick.c, told && told !== pick ? told.c : GOLD, 1); glow(over.x, over.y, 24, GOLD, .8); }
@@ -447,7 +488,9 @@ function frame(now) {
   if (comet.a) for (let i = 0; i < 16; i++) { const t = ease(Math.max(0, comet.t - (comet.t < 1 ? i * .02 : 0))); glow(comet.from.x + (comet.to.x - comet.from.x) * t, comet.from.y + (comet.to.y - comet.from.y) * t, (i ? 16 - i : 26) * Math.max(.8, U), GOLD, i ? (comet.t < 1 ? .6 - i * .035 : 0) : 1); }
   x.globalAlpha = 1;
   /* the first picture is done: tell the homepage, then rest until it asks for more */
-  if (inside && !shown) { shown = true; awake = false; parent.postMessage({rome: "ready"}, "*"); }
+  if (inside && !shown && skyDone) {   /* before anyone looks, draw it once from afar, halfway in and up close: the first time is always the slow one */
+    if (warm < 3) { dive = diveTo = [.5, 1, 0][warm++]; woven = warm === 2 ? 1 : 0; approach(); } else { shown = true; awake = false; parent.postMessage({rome: "ready"}, "*"); }
+  }
 }
 /* the homepage holds this page in a frame: it says when to wake, turn, play and rest */
 if (inside) {
