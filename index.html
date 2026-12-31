@@ -283,7 +283,7 @@
     .stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; opacity: 0; transition: opacity 0.8s; }
     .stage.ready iframe { opacity: 1; }
     .still { position: absolute; inset: 0; background: url("rome-3d/still.jpg") center / cover no-repeat; transform-origin: 50% 47%; }
-    .stage.ready .still { visibility: hidden; }
+    .still { transition: visibility 0s; } .stage.ready .still { visibility: hidden; transition-delay: 0.8s; }
     .gate { position: relative; }
     /* THE TOUR: flying around in the 3D map. Only shown when the 3D version is running */
     .tour { display: grid; justify-items: center; gap: 0.75rem; pointer-events: none; }
@@ -924,7 +924,7 @@
           if (!hide && (m.moving || p !== last)) paint(p);
           if (cam !== sent) { sent = cam; tell({ dive: cam }); still.style.transform = `translateY(${(cam * 4.5).toFixed(2)}%) scale(${(1 + cam * 0.8).toFixed(4)})`; }   /* fly in */
           const door = part(cam, 0.55, 0.95); gate.style.opacity = door.toFixed(2); gate.inert = door < 0.5; if ((door > 0.9) !== greeted) { greeted = door > 0.9; if (greeted) quiet(6500); else { clearTimeout(calmDown); stage.classList.remove("quiet"); } } gate.style.pointerEvents = door > 0.8 ? "" : "none";
-          wakeFrame(m.open > 0); if (cam > 0.6) hang();   /* phones fetch the live one only now */
+          if (small.matches) { wakeFrame(cam > 0.2); } else wakeFrame(m.open > 0); if (cam > 0.6) hang();   /* phones: the live scene rests on its own first picture behind the wall and starts to move on the way in, so nothing is ever swapped */
         }
         looping = m.moving || p !== last; last = p;
         if (looping) requestAnimationFrame(step);
@@ -954,17 +954,17 @@
       /* ----- the brain. Computers show it live behind the wall. Phones show a picture first, and the live one takes over once you are inside. ----- */
       const tell = m => frame && frame.contentWindow && frame.contentWindow.postMessage(m, "*");
       const wakeFrame = on => { if (ready && on !== awake) { awake = on; tell({ awake: on }); } };
-      const hang = () => { if (frame) return; frame = document.createElement("iframe"); frame.title = "Animated map of the assistant"; frame.tabIndex = -1; frame.setAttribute("aria-hidden", "true"); frame.src = "rome-3d/index.html#view"; stage.prepend(frame); };
+      const hang = () => { if (frame) return; frame = document.createElement("iframe"); frame.title = "Animated map of the assistant"; frame.tabIndex = -1; frame.setAttribute("aria-hidden", "true"); frame.src = "rome-3d/index.html?4#view";   /* the number changes with every new version, so no phone keeps an old one */ stage.prepend(frame); };
       addEventListener("message", e => {
         if (frame && e.source === frame.contentWindow && e.data && e.data.rome === "lost") { ready = false; awake = null; stage.classList.remove("ready", "inside"); tour.hidden = true; return; }   /* the graphics are gone: show the still picture until it is back */
         if (!frame || e.source !== frame.contentWindow || !e.data || e.data.rome !== "ready") return;
         ready = true; awake = null; sent = -1; last = -1; wakeFrame(!pinned && near); if (!pinned) tell({ dive: 1 }); wake();
-        setTimeout(() => stage.classList.add("ready"), small.matches ? 350 : 0);
+        window.sceneReady = true; stage.classList.add("ready");
       });
-      /* the map is fetched while the reader is still at the top and the page is at rest, so arriving never has to wait for it */
-      let rested = performance.now(), tries = 0; addEventListener("scroll", () => { rested = performance.now(); }, { passive: true });
-      const ahead = () => { if (frame || tries++ > 200) return; if (!root.classList.contains("go-in")) rested = performance.now(); if (performance.now() - rested > 1700 && !document.hidden) hang(); else setTimeout(ahead, 250); };
-      if (moving) setTimeout(ahead, 500);
+      /* the map loads right away, behind the loading screen, in small pieces. The wall must never have to hide it */
+
+
+      if (moving) setTimeout(hang, 60);
       
       /* THE TOUR: drag goes around the circle (with a mouse also up and down), a tap flies in. The page itself still scrolls */
       const tour = $("tour"), found = $("found"), flyMid = $("flyMid"); let hand = null, inside = null;
@@ -1037,7 +1037,7 @@
         }, 850);
       };
       const timer = setInterval(() => {
-        n = Math.min(100, n + 4 + Math.random() * 5 | 0);
+        n = Math.min(window.sceneReady || Date.now() - t0 > 2500 ? 100 : 94, n + 4 + Math.random() * 5 | 0);   /* it really is loading: the star map */
         $("pct").textContent = String(n).padStart(3, "0"); $("ibar").style.width = n + "%";
         if (n >= 100) { clearInterval(timer); setTimeout(flip, Math.max(100, 1050 - (Date.now() - t0))); }
       }, 45);
