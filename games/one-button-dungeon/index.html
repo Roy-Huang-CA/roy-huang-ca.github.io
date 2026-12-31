@@ -58,6 +58,8 @@
 
     /* SHEETS */
     .sheet { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: 0.9rem; padding: 1.25rem 1.5rem; background: var(--raised); overflow: auto; }
+    .buddy { display: block; flex: none; align-self: center; width: auto; height: clamp(4rem, 9dvh, 5rem); margin-bottom: -0.4rem; }
+    @media (max-height: 45rem) { .buddy { display: none; } }
     .sheet > :first-child { margin-top: auto; }
     .sheet > :last-child { margin-bottom: auto; }
     .opt { display: flex; align-items: center; gap: 0.6rem; min-height: 2.75rem; }
@@ -105,6 +107,7 @@
       <div class="say" aria-live="polite"><p id="line"></p><p id="hint"></p></div>
 
       <div class="sheet" id="start">
+        <img class="buddy" src="../../art/knight.webp" alt="">
         <h1>One Button Dungeon</h1>
         <p>Seven rooms. One button. It does something different in every room, so read it before you press it. New rooms every run.</p>
         <div id="options">
@@ -493,9 +496,22 @@
       c.fillStyle = "#d8b26a"; c.beginPath(); c.arc(x, FLOOR - 30, 17, Math.PI, 0); c.lineTo(x + 17, FLOOR); c.lineTo(x - 17, FLOOR); c.fill();
       c.fillStyle = "#170e07"; c.beginPath(); c.arc(x, FLOOR - 29, 12, Math.PI, 0); c.lineTo(x + 12, FLOOR); c.lineTo(x - 12, FLOOR); c.fill();
     }
+    /* PAINTED CHARACTERS by ChatGPT. Until a picture has arrived (or if it never does) the simple shapes below are drawn instead. */
+    const PICS = {}; for (const n of ["knight-side", "knight-oops", "sword", "slime", "slime-still", "skeleton", "dragon-asleep", "dragon-stirring", "dragon-open", "big-button", "big-door"]) { PICS[n] = new Image(); PICS[n].src = `../art/${n}.webp`; }
+    /* feet at x, y. mid is where the feet are across the picture, 0 to 1 */
+    function put(name, x, y, h, mid = 0.5) { const p = PICS[name]; if (!p.complete || !p.naturalWidth) return false; const w = h * p.naturalWidth / p.naturalHeight; c.drawImage(p, x - w * mid, y - h, w, h); return true; }
+    /* the same, but waddling or squashed around the feet */
+    function sway(name, x, y, h, turn, sx = 1, sy = 1) { c.save(); c.translate(x, y); c.rotate(turn); c.scale(sx, sy); const ok = put(name, 0, 0, h); c.restore(); return ok; }
+    const health = (x, y, s) => { c.fillStyle = "#170e07"; c.fillRect(x - 32, y, 64, 7); c.fillStyle = "#f08a80"; c.fillRect(x - 31, y + 1, 62 * Math.max(0, s.hp) / s.max, 5); };
     function hero(x, y, { walk = 0, turn = 0, sword = 0, squat = false }) {
       const step = walk && !calm ? Math.sin(walk / 5) * 4 : 0, out = game.mode === "oops";
       c.save(); c.translate(x, y); if (turn) c.scale(1, 1 - 2 * turn || 0.01); if (squat) c.scale(1.15, 0.5);
+      c.save(); if (step) { c.translate(0, -Math.abs(step) * 0.5); c.rotate(step * 0.012); }
+      if (put(out ? "knight-oops" : "knight-side", 0, 0, 42, 0.64)) {
+        if (sword) { c.translate(8, -10); c.rotate(sword === 2 ? 1.5 : 0.35); if (!put("sword", 0, 5, 30)) { c.fillStyle = "#e9dcc0"; c.fillRect(-1.5, -25, 3.5, 30); } }
+        c.restore(); c.restore(); return;
+      }
+      c.restore();
       c.fillStyle = "#b9a98a"; c.fillRect(-7 + step, -6, 5, 6); c.fillRect(2 - step, -6, 5, 6);
       c.fillStyle = "#f4ead6"; c.beginPath(); c.roundRect(-9, -28, 18, 23, 6); c.fill();
       c.fillStyle = "#e2564c"; c.beginPath(); c.ellipse(-4, -31, 7, 4, -0.5, 0, 7); c.fill();
@@ -506,6 +522,9 @@
       c.restore();
     }
     function dragon(x, eye) {
+      if (put("dragon-" + eye, x - 10, FLOOR - 32, 55)) {
+        c.textAlign = "center"; c.font = "700 24px 'Bricolage Grotesque', Arial"; c.fillStyle = eye === "asleep" ? "#cfc1a5" : "#ffd75e"; c.fillText({ asleep: "Zzz", stirring: "...?", open: "!" }[eye], x - 66, FLOOR - 82); return;
+      }
       const y = FLOOR - 62;
       c.fillStyle = "#6f8a47"; c.beginPath(); c.ellipse(x, y, 52, 27, 0, 0, 7); c.fill();
       c.beginPath(); c.ellipse(x - 50, y + 3, 26, 17, 0, 0, 7); c.fill();
@@ -519,12 +538,15 @@
       c.fillText({ asleep: "Zzz", stirring: "...?", open: "!" }[eye], x - 54, y - 26);
     }
     function slime(x, still, t) {
+      const j = calm ? 0 : Math.sin(t * (still ? 30 : 12)) * 0.07;
+      if (sway(still ? "slime-still" : "slime", x, FLOOR + 1, still ? 27 : 23, 0, 1 + j, 1 - j)) { if (still) { c.fillStyle = "#ffd75e"; c.font = "700 20px Arial"; c.textAlign = "center"; c.fillText("?", x, FLOOR - 32); } return; }
       const w = calm ? 0 : Math.sin(t * (still ? 30 : 12)) * 2;
       c.fillStyle = "#8fae5b"; c.beginPath(); c.ellipse(x, FLOOR, 14 + w, 20 - w, 0, Math.PI, 0); c.fill();
       c.fillStyle = "#1c1a18"; c.fillRect(x - 8, FLOOR - 12, 4, 5); c.fillRect(x, FLOOR - 12, 4, 5);
       if (still) { c.fillStyle = "#ffd75e"; c.font = "700 20px Arial"; c.textAlign = "center"; c.fillText("?", x, FLOOR - 26); }
     }
     function boss(x, s) {
+      if (sway("big-button", x, FLOOR, 84, calm ? 0 : Math.sin(s.t * 14) * 0.03, s.hit > 0 ? 1.06 : 1, s.hit > 0 ? 0.88 : 1)) return health(x, FLOOR - 100, s);
       const down = s.hit > 0 ? 9 : 0, step = calm ? 0 : Math.sin(s.t * 14) * 5;
       c.fillStyle = "#b9a98a"; c.fillRect(x - 20 + step, FLOOR - 14, 9, 14); c.fillRect(x + 11 - step, FLOOR - 14, 9, 14);
       c.fillStyle = "#d8b26a"; c.beginPath(); c.roundRect(x - 40, FLOOR - 38, 80, 26, 6); c.fill();
@@ -538,12 +560,19 @@
     function pillar(x, y1, y2) { c.fillStyle = "#8a6238"; c.fillRect(x - 14, y1, 28, y2 - y1); c.fillStyle = "#d8b26a"; c.fillRect(x - 14, y1 === CEIL ? y2 - 4 : y1, 28, 4); }
     function axe(x, y, turn) { c.save(); c.translate(x, y); c.rotate(turn); c.fillStyle = "#8a6238"; c.fillRect(-2, -14, 4, 28); c.fillStyle = "#e9dcc0"; c.beginPath(); c.moveTo(0, -14); c.quadraticCurveTo(16, -18, 14, 0); c.lineTo(0, -5); c.fill(); c.restore(); }
     function skeleton(x, y, wary) {
+      if (put("skeleton", x, y, 44)) { if (wary) { c.fillStyle = "#e2564c"; c.beginPath(); c.arc(x - 9.5, y - 33, 2.2, 0, 7); c.arc(x - 1.5, y - 32, 2.6, 0, 7); c.fill(); } return; }
       c.fillStyle = "#e9dcc0"; c.fillRect(x - 5, y - 9, 3, 9); c.fillRect(x + 2, y - 9, 3, 9); c.fillRect(x - 1.5, y - 24, 3, 16);
       for (let i = 0; i < 3; i++) c.fillRect(x - 7, y - 22 + i * 4, 14, 2);
       c.beginPath(); c.roundRect(x - 8, y - 40, 16, 14, 5); c.fill();
       c.fillStyle = wary ? "#c22d27" : "#170e07"; c.fillRect(x - 5, y - 35, 4, wary ? 3 : 5); c.fillRect(x + 1, y - 35, 4, wary ? 3 : 5);
     }
     function pullDoor(x, s) {
+      c.save(); c.translate(x, FLOOR); c.rotate((s.hit > 0 ? 0.08 : 0) + (calm ? 0 : Math.sin(s.t * 12) * 0.025));
+      if (put("big-door", 0, 0, 104)) {
+        const yes = s.sign !== "PULL"; c.fillStyle = yes ? "#ffd75e" : "#8e1a17"; c.fillRect(-31, -57, 55, 23); c.fillStyle = yes ? "#1c1a18" : "#f4ead6"; c.font = "700 17px 'Bricolage Grotesque', Arial"; c.textAlign = "center"; c.fillText(s.sign, -3.5, -39.5, 51);
+        c.restore(); return health(x, FLOOR - 122, s);
+      }
+      c.restore();
       const lean = s.hit > 0 ? 0.08 : 0, step = calm ? 0 : Math.sin(s.t * 12) * 5, go = s.sign !== "PULL";
       c.fillStyle = "#b9a98a"; c.fillRect(x - 18 + step, FLOOR - 12, 9, 12); c.fillRect(x + 9 - step, FLOOR - 12, 9, 12);
       c.save(); c.translate(x, FLOOR - 12); c.rotate(lean); c.fillStyle = "#8a6238"; c.beginPath(); c.roundRect(-34, -96, 68, 98, [20, 20, 2, 2]); c.fill();
