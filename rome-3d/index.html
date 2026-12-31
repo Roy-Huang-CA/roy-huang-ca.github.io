@@ -192,14 +192,15 @@ const engrave = () => { const c = document.createElement("canvas"), g = c.getCon
 engrave(); document.fonts?.load("600 92px Cinzel").then(engrave).catch(() => {});
 
 /* ---------- where the picture is painted ---------- */
-const deep = !!(gl.getExtension("EXT_color_buffer_float") || gl.getExtension("EXT_color_buffer_half_float")), FORMAT = deep ? gl.RGBA16F : gl.RGBA8, TYPE = deep ? gl.HALF_FLOAT : gl.UNSIGNED_BYTE;
-let W = 1, H = 1, R = 1, phone = false, quality = 1, scene = null, flat = null, hazeT = null, blooms = [];
+/* the small float format takes half the memory. Phones that cannot paint into it use the bigger one */
+const FORMAT = gl.getExtension("EXT_color_buffer_float") ? gl.R11F_G11F_B10F : gl.getExtension("EXT_color_buffer_half_float") ? gl.RGBA16F : gl.RGBA8, light = location.hash === "#view-light";
+let W = 1, H = 1, R = 1, phone = false, quality = light ? .62 : 1, scene = null, flat = null, hazeT = null, blooms = [];
 const target = (w, h) => { const t = gl.createTexture(), f = gl.createFramebuffer(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texStorage2D(gl.TEXTURE_2D, 1, FORMAT, w, h); for (const k of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, k, gl.LINEAR); for (const k of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, k, gl.CLAMP_TO_EDGE); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, t, 0); return {t, f, w, h, free() { gl.deleteTexture(t); gl.deleteFramebuffer(f); }}; };
 const smooth = (w, h, n) => { const f = gl.createFramebuffer(), c = gl.createRenderbuffer(), d = gl.createRenderbuffer(); gl.bindFramebuffer(gl.FRAMEBUFFER, f); gl.bindRenderbuffer(gl.RENDERBUFFER, c); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, FORMAT, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.RENDERBUFFER, c); gl.bindRenderbuffer(gl.RENDERBUFFER, d); gl.renderbufferStorageMultisample(gl.RENDERBUFFER, n, gl.DEPTH_COMPONENT24, w, h); gl.framebufferRenderbuffer(gl.FRAMEBUFFER, gl.DEPTH_ATTACHMENT, gl.RENDERBUFFER, d); return {f, w, h, free() { gl.deleteFramebuffer(f); gl.deleteRenderbuffer(c); gl.deleteRenderbuffer(d); }}; };
 function size() {
-  W = world.clientWidth || 1; H = world.clientHeight || 1; phone = W < 760 && H > W; const small = Math.min(W, H) < 600; R = Math.min(small ? 2.75 : 2, Math.max(1, devicePixelRatio || 1)); R = Math.max(.6, Math.min(R, Math.sqrt((small ? 2.5e6 : 3.6e6) / (W * H))) * quality);
+  W = world.clientWidth || 1; H = world.clientHeight || 1; phone = W < 760 && H > W; const small = Math.min(W, H) < 600; R = Math.min(small ? 2.5 : 2, Math.max(1, devicePixelRatio || 1)); R = Math.max(.6, Math.min(R, Math.sqrt((small ? 1.85e6 : 3.6e6) / (W * H))) * quality);
   const w = Math.max(2, Math.round(W * R)), h = Math.max(2, Math.round(H * R)); if (scene && scene.w === w && scene.h === h) return; canvas.width = w; canvas.height = h; for (const t of [scene, flat, hazeT, ...blooms]) t?.free();
-  const can = f => gl.getInternalformatParameter(gl.RENDERBUFFER, f, gl.SAMPLES)?.[0] || 0; scene = smooth(w, h, Math.min(4, can(FORMAT), can(gl.DEPTH_COMPONENT24))); flat = target(w, h); hazeT = target(Math.max(2, Math.round(240 * Math.max(1, W / H))), Math.round(240 * Math.max(1, H / W))); blooms = []; for (let i = 1; i <= 5; i++) blooms.push(target(Math.max(2, w >> i), Math.max(2, h >> i))); dirty = true;
+  const can = f => gl.getInternalformatParameter(gl.RENDERBUFFER, f, gl.SAMPLES)?.[0] || 0; scene = smooth(w, h, Math.min(small && R > 1.9 ? 2 : 4, can(FORMAT), can(gl.DEPTH_COMPONENT24))); flat = target(w, h); hazeT = target(Math.max(2, Math.round(240 * Math.max(1, W / H))), Math.round(240 * Math.max(1, H / W))); blooms = []; for (let i = 1; i <= 5; i++) blooms.push(target(Math.max(2, w >> i), Math.max(2, h >> i))); dirty = true;
 }
 
 /* ---------- the place: six constellations on a circle around the building, and a camera that travels around all of it ---------- */
@@ -317,8 +318,8 @@ addEventListener("message", e => {
   if (m.drag || m.lift) drag(+m.drag || 0, +m.lift || 0); if (m.tap) tap(+m.tap[0], +m.tap[1]); if (m.point !== undefined) point(...(m.point || [null, null])); if (m.step) step(+m.step); if (m.out) fly(null); if (m.go) fly(RING.find(s => s.id === m.go) || null);
 });
 still.addEventListener("change", () => { calm = still.matches; dirty = true; });
-/* phones may take the graphics away while another app is open: start again once, and after that let the flat map take over */
-canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); awake = false; const again = location.hash !== "#view-again"; setTimeout(() => { if (!again) return location.replace("../rome/index.html#view"); location.replace("#view-again"); location.reload(); }, document.hidden ? 0 : 400); });
+/* phones may take the graphics away while another app is open: start again once in a lighter version, and after that let the flat map take over */
+canvas.addEventListener("webglcontextlost", e => { e.preventDefault(); awake = false; say({rome: "lost"}); setTimeout(() => { if (light) return location.replace("../rome/index.html#view"); location.replace("#view-light"); location.reload(); }, 500); });
 if (!embedded) { diveTo = 1; let h = null; world.onpointerdown = e => { h = {x: e.clientX, y: e.clientY, far: 0}; world.setPointerCapture(e.pointerId); }; world.onpointermove = e => { if (!h) return point(e.clientX, e.clientY); h.far += Math.abs(e.clientX - h.x) + Math.abs(e.clientY - h.y); if (h.far > 6) drag((e.clientX - h.x) * .006, (e.clientY - h.y) * .005); h.x = e.clientX; h.y = e.clientY; }; world.onpointerup = e => { if (h && h.far <= 6) tap(e.clientX, e.clientY); h = null; }; world.onpointercancel = () => { h = null; }; addEventListener("keydown", e => { if (e.key === "ArrowRight") step(1); if (e.key === "ArrowLeft") step(-1); if (e.key === "Escape") fly(null); }); }
 new ResizeObserver(() => { size(); dirty = true; }).observe(world); size(); requestAnimationFrame(frame);
 }
