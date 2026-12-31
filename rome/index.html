@@ -160,15 +160,17 @@ if (gl) {
   } else console.error(gl.getProgramInfoLog(pr), gl.getShaderInfoLog(gl.getAttachedShaders(pr)[1]));
 }
 /* dive: 0 is the whole chart, 1 is up close. Near things grow more than far ones, so it feels like flying in */
-let dive = 0, diveTo = 0, base = null;
+let dive = 0, diveTo = 0, base = null, slowed = 0;
 function approach() {
-  mid.x = base.x; mid.y = base.y + (H * .47 - base.y) * dive; S = base.S * (1 + dive * .8);
+  mid.x = base.x; mid.y = base.y + (H * .47 - base.y) * dive; S = base.S * (1 + dive * (phone ? .8 : .7));
   for (const s of SIGNS) { s.x = base.x + (s.bx - base.x) * (1 + dive * (phone ? -.03 : .1)); s.y = mid.y + (s.by - base.y) * (1 + dive * (phone ? .2 : .3)); s.k = s.bk * (1 + dive * .4); s.tag.style.transform = `translate(${s.x}px,${s.y + (inside ? 50 : 42) * s.k}px)`; }
   if (inside) world.style.setProperty("--near", clamp(dive * 2 - 1, 0, 1).toFixed(2));
 }
 function size() {
   W = world.clientWidth; H = world.clientHeight; phone = W < 760 && H > W; U = clamp(Math.min(W / 1280, H / 800), .5, 1.5); if (phone) U = clamp(Math.min(W / 520, H / 900), .6, 1.1);
-  dpr = Math.min(sharp < 1 ? 1.6 : 2, devicePixelRatio || 1); ink.width = W * dpr; ink.height = H * dpr; const q = Math.min(1.5, dpr) * sharp; sky.width = W * q; sky.height = H * q; gl?.viewport(0, 0, sky.width, sky.height);
+  /* drawn at twice the screen's own size where there is room, so thin slanted lines come out smooth */
+  dpr = Math.min(sharp < 1 ? 2.2 : 2, Math.max(devicePixelRatio || 1, inside ? 2 : 1)); dpr = Math.max(Math.min(1, dpr), Math.min(dpr, Math.sqrt((sharp < 1 ? 3.2e6 : 7.4e6) / (W * H)))); if (slowed) dpr = Math.max(1, dpr / slowed);
+  ink.width = W * dpr; ink.height = H * dpr; const q = Math.min(1.5, dpr) * sharp; sky.width = W * q; sky.height = H * q; gl?.viewport(0, 0, sky.width, sky.height);
   mid.x = W / 2; mid.y = H * (phone ? .445 : H < 520 ? .47 : .555); S = phone ? Math.min(W / 375 * .82, H / 812 * .95) : Math.min(W / 1280, H / 800) * 1.72; court.x = W / 2; court.y = mid.y - (phone ? 142 : 152) * S;
   base = {x: mid.x, y: mid.y, S};
   for (const s of SIGNS) { const [a, b] = phone ? s.ph : s.at; s.bx = s.x = a * W; s.by = s.y = b * H; s.bk = s.k = U * (phone ? .92 : 1.12); s.tag.style.transform = `translate(${s.x}px,${s.y + 42 * s.k}px)`; }
@@ -195,7 +197,7 @@ function ring(i, up = 1, late = 0) { if (!loud) return; const t = au.ac.currentT
 const inside = parent !== window && location.hash === "#view", goHome = () => parent.postMessage({rome: "leave"}, "*");
 
 /* ---------- play ---------- */
-let time = 0, back = parent !== window && location.hash === "#view" ? .9 : found.length / TOTAL, pick = null, told = null, mouse = {x: 0, y: 0, on: false}, drag = false, turn = null, spin = .5, push = 0, sway = 0, job = null, idle = 0, ghost = null, thumb = 0, grip = null, flash = 0;
+let time = 0, back = parent !== window && location.hash === "#view" ? .9 : found.length / TOTAL, pick = null, told = null, mouse = {x: 0, y: 0, on: false}, drag = false, turn = null, spin = parent !== window && location.hash === "#view" ? 2.85 : .5, push = 0, sway = 0, job = null, idle = 0, ghost = null, thumb = 0, grip = null, flash = 0;
 const comet = {x: 0, y: 0, a: 0}, num = s => ORDER.indexOf(s.id), byId = id => SIGNS.find(s => s.id === id);
 /* a name counts as part of its constellation */
 const near = (px, py) => SIGNS.find(s => Math.abs(px - s.x) < s.tag.offsetWidth * .42 && py > s.y + 42 * s.k && py < s.y + 42 * s.k + 36) || SIGNS.map(s => [Math.hypot(px - s.x, py - s.y - 8 * s.k), s]).filter(q => q[0] < Math.max(46, 66 * q[1].k)).sort((a, b) => a[0] - b[0])[0]?.[1];
@@ -294,9 +296,9 @@ function figure(list, px, py, k, c, a, rot = 0) {
 const RING = ["s", "b", "o", "c", "t", "m"].map(id => SIGNS.find(s => s.id === id)), beats = [{on: 0, t: 0, wait: 1}, {on: 7, t: 0, wait: 3.5}];
 let woven = 1;
 function wire(i) {   /* 0 to 5: around the ring. 6 to 11: from the center outwards */
-  const b = RING[i % 6], a = i < 6 ? RING[(i + 5) % 6] : {x: mid.x, y: mid.y - 6 * S, c: GOLD, k: 0}, dx = b.x - a.x, dy = b.y - a.y, n = Math.hypot(dx, dy) || 1, r1 = a.k ? 36 * a.k : 60 * S, r2 = 36 * b.k;
-  const A = {x: a.x + dx / n * Math.min(r1, n * .3), y: a.y + dy / n * Math.min(r1, n * .3)}, B = {x: b.x - dx / n * Math.min(r2, n * .3), y: b.y - dy / n * Math.min(r2, n * .3)};
-  let mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2; const ox = mx - mid.x, oy = my - mid.y, o = Math.hypot(ox, oy) || 1, bow = i < 6 ? n * .11 : 0; mx += ox / o * bow; my += oy / o * bow; if (i >= 6) { mx += -dy / n * n * .07; my += dx / n * n * .07; }
+  const b = RING[i % 6], a = i < 6 ? RING[(i + 5) % 6] : {x: mid.x, y: mid.y - 6 * S, c: GOLD, k: 0}, dx = b.x - a.x, dy = b.y - a.y, n = Math.hypot(dx, dy) || 1, r2 = 36 * b.k, r1 = a.k ? 36 * a.k : Math.min(1 / Math.hypot(dx / n / (107 * S), dy / n / ((dy < 0 ? 80 : 64) * S)), Math.max(20, n - r2 - 16));   /* spokes start at the outside of the wall */
+  const from = Math.min(r1, n * (a.k ? .3 : .9)), A = {x: a.x + dx / n * from, y: a.y + dy / n * from}, B = {x: b.x - dx / n * Math.min(r2, n * .3), y: b.y - dy / n * Math.min(r2, n * .3)};
+  let mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2; const ox = mx - mid.x, oy = my - mid.y, o = Math.hypot(ox, oy) || 1, bow = i < 6 ? n * .11 : 0; mx += ox / o * bow; my += oy / o * bow; if (i >= 6) { const far = Math.hypot(B.x - A.x, B.y - A.y) * .1; mx += -dy / n * far; my += dx / n * far; }
   return {A, B, M: {x: mx, y: my}, ca: a.c, cb: b.c, at: t => { const u = 1 - t; return {x: u*u*A.x + 2*u*t*mx + t*t*B.x, y: u*u*A.y + 2*u*t*my + t*t*B.y}; }};
 }
 function weave(dt) {
@@ -312,7 +314,7 @@ function weave(dt) {
 }
 function sign(s) {
   const co = Math.cos(sway * 1.4 + (spin - .5) * .25), si = Math.sin(sway * 1.4 + (spin - .5) * .25), k = s.k, q = s.dots.map(d => { const X = d[0] * co + d[2] * si, Z = d[2] * co - d[0] * si; return [s.x + X * k, s.y + d[1] * k, Z]; });
-  x.strokeStyle = rgb(s.c); x.lineWidth = .8; x.globalAlpha = .13 + s.heat * .24; x.beginPath(); for (const [a, b] of s.links) { x.moveTo(q[a][0], q[a][1]); x.lineTo(q[b][0], q[b][1]); } x.stroke();
+  x.strokeStyle = rgb(s.c); x.lineWidth = .8; x.globalAlpha = (inside ? .08 : .13) + s.heat * .24; x.beginPath(); for (const [a, b] of s.links) { x.moveTo(q[a][0], q[a][1]); x.lineTo(q[b][0], q[b][1]); } x.stroke();
   q.forEach((p, i) => glow(p[0], p[1], (1.8 + s.dots[i][3] * 2.4) * Math.sqrt(k), s.c, (.3 + s.heat * .5) * (.75 + p[2] / 300)));
   figure(s.fig, s.x, s.y, k, s.c, .62 + s.heat * .38);
   /* five small stars, one per partner, lit in the partner's color once that pair is found */
@@ -321,7 +323,7 @@ function sign(s) {
 /* roads of light from the arena to a constellation */
 const road = (s, r) => { const [t, u, v, bx, by] = r, a = P(oval(t, 20)), e = {x: s.x + u * s.k, y: s.y + v * s.k}; return [a, {x: (a[0] + e.x) / 2 + bx * S, y: (a[1] + e.y) / 2 + (by - 20) * S}, e]; };
 function roads(s) {
-  const q = s.roads.map(r => road(s, r)); x.strokeStyle = rgb(s.c); x.lineWidth = .8; x.globalAlpha = .10 + s.heat * .24; x.beginPath(); for (const [a, m, e] of q) { x.moveTo(a[0], a[1]); x.quadraticCurveTo(m.x, m.y, e.x, e.y); } x.stroke();
+  const q = s.roads.map(r => road(s, r)); x.strokeStyle = rgb(s.c); x.lineWidth = .8; x.globalAlpha = (inside ? .05 : .10) + s.heat * .24; x.beginPath(); for (const [a, m, e] of q) { x.moveTo(a[0], a[1]); x.quadraticCurveTo(m.x, m.y, e.x, e.y); } x.stroke();
   if (!calm) for (const p of s.sparks) { const [a, m, e] = q[p.r], t = (time * p.v + p.t) % 1, i = 1 - t; glow(i*i*a[0] + 2*t*i*m.x + t*t*e.x, i*i*a[1] + 2*t*i*m.y + t*t*e.y, 6, s.c, Math.sin(t * Math.PI) * .9); }
 }
 /* the dial around the arena: one numeral for each discovery */
@@ -330,9 +332,71 @@ function dial() {
   x.strokeStyle = rgb(GOLD); loop(146, .34, 1); loop(176, .5, 1.2); loop(181, .22, 1);
   x.globalAlpha = .4; x.lineWidth = 1; x.beginPath(); for (let i = 0; i < 120; i++) { const t = i / 120 * TAU, a = P([Math.cos(t) * 181, 0, Math.sin(t) * 181]), b = P([Math.cos(t) * (i % 8 ? 185 : 192), 0, Math.sin(t) * (i % 8 ? 185 : 192)]); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); } x.stroke();
   x.textAlign = "center"; x.textBaseline = "middle";
-  ROMAN.forEach((n, i) => { const t = (i + .5) / 15 * TAU + .3, p = P([Math.cos(t) * 161, 0, Math.sin(t) * 161]), on = inside || i < found.length, hot = on && !inside && i === found.length - 1 ? flash : 0; if (on && !inside) glow(p[0], p[1], (17 + hot * 40) * S * .7, GOLD, .45 + hot * .5); x.globalAlpha = inside ? .3 : on ? 1 : .42; x.fillStyle = on ? "#fff1cf" : rgb(GOLD); x.font = `600 ${Math.max(9, 11.5 * S * p[3])}px Cinzel, Georgia, serif`; x.fillText(n, p[0], p[1]); });
+  ROMAN.forEach((n, i) => { const t = (i + .5) / 15 * TAU + .3, p = P([Math.cos(t) * 161, 0, Math.sin(t) * 161]), on = inside || i < found.length; if (inside && p[2] < 0 && Math.abs(p[0] - mid.x) < 118 * S) return;   /* behind the building */ const hot = on && !inside && i === found.length - 1 ? flash : 0; if (on && !inside) glow(p[0], p[1], (17 + hot * 40) * S * .7, GOLD, .45 + hot * .5); x.globalAlpha = inside ? .3 : on ? 1 : .42; x.fillStyle = on ? "#fff1cf" : rgb(GOLD); x.font = `600 ${Math.max(9, 11.5 * S * p[3])}px Cinzel, Georgia, serif`; x.fillText(n, p[0], p[1]); });
+}
+/* ---------- the Colosseum on the homepage: cut once in 3D, then drawn from back to front, so near walls hide far ones ---------- */
+/* how high the wall still stands, all the way around. The broken side is what makes it the Colosseum */
+const RUIN = [[0, 80], [.455, 80], [.458, 62], [.475, 60], [.49, 51], [.505, 42], [.535, 40], [.565, 39], [.58, 34], [.605, 30], [.63, 32], [.648, 39], [.69, 41], [.715, 46], [.735, 55], [.752, 60], [.8, 61], [.818, 67], [.834, 75], [.84, 80], [1, 80]];
+const JAG = Array.from({length: 150}, () => Math.round((rnd() - .5) * 3) / 3), topAt = u => { u = (u % 1 + 1) % 1; let i = 1; while (RUIN[i][0] < u) i++; const [a, h] = RUIN[i - 1], [b, g] = RUIN[i], y = h + (g - h) * (u - a) / (b - a); return y > 79.9 ? 80 : y + JAG[u * 149 | 0] * 3.4; };
+let bays = [], cut = 0;
+function quarry(n) {
+  cut = n; bays = []; const w = TAU / n, line = (t, y, k, s) => Array.from({length: 3}, (_, i) => oval(t + w * i / 2, y, s)), arc = (t, y, half, foot, rise) => { const l = [oval(t + w * (.5 - half), y)]; for (let k = 0; k <= 14; k++) l.push(oval(t + w * (.5 - half * Math.cos(k / 14 * Math.PI)), y + foot + rise * Math.sin(k / 14 * Math.PI))); l.push(oval(t + w * (.5 + half), y)); return l; };
+  for (let i = 0; i < n; i++) {
+    const t = i / n * TAU, crest = Array.from({length: 9}, (_, k) => topAt((i + k / 8) / n)), most = Math.max(...crest), least = Math.min(...crest), tiers = [];
+    for (let q = 0; q < 4; q++) {
+      const y = q * 20; if (most <= y + .5) break; const attic = q === 3, c = {q, torn: least < y + 19.9};
+      c.wall = [oval(t, y), oval(t + w / 2, y), oval(t + w, y), ...crest.map((h, k) => oval(t + w * k / 8, Math.max(y, Math.min(h, y + 20)))).reverse()];
+      const box = (a, b, lo, hi) => [oval(t + w * a, y + lo), oval(t + w * b, y + lo), oval(t + w * b, y + hi), oval(t + w * a, y + hi), oval(t + w * a, y + lo)];
+      c.hole = attic ? i % 2 ? box(.34, .66, 5.5, 13.5) : null : arc(t, y + .8, .29, 9, 5.6);
+      c.fine = attic ? i % 2 ? [box(.28, .72, 4.4, 14.6)] : [] : [arc(t, y + .8, .36, 9, 6.9)];
+      const post = attic ? 1 : 0; for (const s of post ? [0] : [-.055, .055]) c.fine.push([oval(t + w * s, y + 1.4), oval(t + w * s, y + 16.2)]);
+      if (!attic) c.fine.push([oval(t - w * .095, y + 16.4), oval(t + w * .095, y + 16.4)], [oval(t - w * .095, y + 1.3), oval(t + w * .095, y + 1.3)]);
+      c.ledge = [line(t, y + 18, 0, 1.004), line(t, y + 20, 0, 1.022)]; tiers.push(c);
+    }
+    bays.push({t: t + w / 2, tiers, rim: crest.map((h, k) => oval(t + w * k / 8, h, h > 79.9 ? 1.022 : 1)), back: crest.map((h, k) => oval(t + w * k / 8, h, .95)), torn: least < 79.9});
+  }
+}
+/* seats, the little arcade around the arena, and the stairs */
+const SEATS = [[.62, 14], [.69, 23], [.76, 32], [.83, 41], [.9, 50]], NEAR = [255, 232, 186], SIDE = [226, 180, 116], FAR = [196, 142, 88];
+const trace = (l, close) => { l.forEach((p, i) => { const q = P(p); i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); }); if (close) x.closePath(); };
+function colosseum() {
+  const n = phone ? 40 : 52; if (cut !== n) quarry(n);
+  const k = clamp(S / 2.4, .62, 1.5), turnOf = b => Math.sin(b.t - spin - sway), order = bays.map(b => [turnOf(b), b]).sort((a, b) => a[0] - b[0]), low = P([0, 5, 0]);
+  x.globalCompositeOperation = "source-over"; x.lineJoin = x.lineCap = "round";
+  const draw = (z, b) => {
+    const front = z > 0, face = Math.abs(z), tone = front ? SIDE.map((v, i) => v + (NEAR[i] - v) * Math.min(1, face * 1.5)) : FAR, a = front ? .42 + .53 * Math.min(1, face * 1.7) : .2 + .26 * face, thin = front ? .6 + .4 * Math.min(1, face * 2) : .8;
+    for (const c of b.tiers) {
+      let ink = rgb(tone), stone = front ? "rgba(22,6,7,.9)" : "rgba(24,8,8,.8)";
+      /* the lowest arches melt into the dark, where the heading is */
+      if (c.q === 0) { const m = b.tiers[0].wall[1], u = P([m[0], 17, m[2]])[1], d = P([m[0], 1, m[2]])[1], g = x.createLinearGradient(0, u, 0, d), h = x.createLinearGradient(0, u, 0, d); g.addColorStop(0, rgb(tone)); g.addColorStop(.45, rgb(tone, .55)); g.addColorStop(1, rgb(tone, 0)); h.addColorStop(0, stone); h.addColorStop(1, "rgba(22,6,7,0)"); ink = g; stone = h; }
+      if (c.torn) { x.save(); x.beginPath(); trace(c.wall, true); x.clip(); }
+      x.globalAlpha = 1; x.fillStyle = stone; x.beginPath(); trace(c.wall, true); if (c.hole) trace(c.hole, true); x.fill("evenodd");
+      x.strokeStyle = ink;
+      if (front && !phone || c.q === 3) { x.globalAlpha = a * (front ? .5 : .6); x.lineWidth = .75 * k * thin; x.beginPath(); for (const l of c.fine) trace(l); x.stroke(); }
+      else { x.globalAlpha = a * .5; x.lineWidth = .7 * k; x.beginPath(); for (const l of c.fine.slice(1, 3)) trace(l); x.stroke(); }
+      if (c.hole) { x.globalAlpha = a * .92; x.lineWidth = (front ? 1.25 : .85) * k * thin; x.beginPath(); trace(c.hole); x.stroke(); }
+      if (c.torn) x.restore();
+      if (!c.torn && c.q < 3) { if (front) { x.globalAlpha = .1 * a; x.lineWidth = 7 * k; x.beginPath(); trace(c.ledge[1]); x.stroke(); } x.globalAlpha = a; x.lineWidth = (front ? 1.5 : .9) * k; x.beginPath(); trace(c.ledge[1]); x.stroke(); x.globalAlpha = a * .6; x.lineWidth = .8 * k; x.beginPath(); trace(c.ledge[0]); x.stroke(); }
+    }
+    /* the top of the wall has a thickness: two edges with a little light between them */
+    x.fillStyle = rgb(tone, front ? .15 : .08); x.globalAlpha = 1; x.beginPath(); trace([...b.rim, ...b.back.slice().reverse()], true); x.fill();
+    x.strokeStyle = rgb(tone); x.globalAlpha = a * .55; x.lineWidth = .8 * k; x.beginPath(); trace(b.back); x.stroke();
+    if (front) { x.globalAlpha = .13 * a; x.lineWidth = 8 * k; x.beginPath(); trace(b.rim); x.stroke(); }
+    x.globalAlpha = Math.min(1, a * 1.1); x.lineWidth = (front ? 1.7 : 1.05) * k; x.beginPath(); trace(b.rim); x.stroke();
+  };
+  for (const [z, b] of order) if (z <= 0) draw(z, b);
+  /* inside: light, seats and arena. Only the far side of the seats, the near side would hide the arena */
+  x.globalCompositeOperation = "lighter"; mist(low[0], low[1] - 14 * S, 122 * S, [255, 160, 78], .52 + (calm ? 0 : .06 * Math.sin(time * .8))); x.globalCompositeOperation = "source-over";
+  const bow = (s, y, a, w, col = SIDE) => { for (let i = 0; i < 36; i++) { const t = spin + sway + Math.PI + i / 36 * Math.PI, z = Math.sin((i + .5) / 36 * Math.PI); x.strokeStyle = rgb(col); x.globalAlpha = a * Math.min(1, z * 1.6); x.lineWidth = w * k; x.beginPath(); trace([oval(t, y, s), oval(t + Math.PI / 72, y, s), oval(t + Math.PI / 36, y, s)]); x.stroke(); } };
+  (phone ? SEATS.filter((_, i) => i % 2 === 0) : SEATS).forEach(([s, y]) => bow(s, y, .42, .85)); bow(.55, 11, .55, 1); bow(.55, 2, .4, .8);
+  for (let i = 0; i < 40; i++) { const t = i / 40 * TAU, z = -Math.sin(t - spin - sway); if (z < .1) continue; const w = TAU / 40, l = [oval(t + w * .18, 2, .55)]; for (let q = 0; q <= 8; q++) l.push(oval(t + w * (.5 - .32 * Math.cos(q / 8 * Math.PI)), 6 + 3 * Math.sin(q / 8 * Math.PI), .55)); l.push(oval(t + w * .82, 2, .55)); x.strokeStyle = rgb(SIDE); x.globalAlpha = .5 * Math.min(1, z * 1.6); x.lineWidth = .8 * k; x.beginPath(); trace(l); x.stroke(); }
+  for (let i = 0; i < 12; i++) { const t = (i + .5) / 12 * TAU, z = -Math.sin(t - spin - sway); if (z < .15) continue; x.setLineDash([1.6 * k, 2.6 * k]); x.globalAlpha = .4 * z; x.lineWidth = 3.2 * k; x.lineCap = "butt"; x.beginPath(); trace([oval(t, 14, .62), oval(t, 50, .9)]); x.stroke(); x.setLineDash([]); x.lineCap = "round"; }
+  x.fillStyle = "rgba(255,176,96,.1)"; x.globalAlpha = 1; x.beginPath(); trace(Array.from({length: 60}, (_, i) => oval(i / 60 * TAU, 1, .5)), true); x.fill(); x.strokeStyle = rgb(NEAR); x.globalAlpha = .4; x.lineWidth = .9 * k; x.stroke();
+  for (const [z, b] of order) if (z > 0) draw(z, b);
+  x.globalCompositeOperation = "lighter"; x.lineCap = "butt"; x.lineJoin = "miter";
 }
 function arena() {
+  if (inside) return colosseum();
   const f = .36 + .64 * back, blaze = clamp((back - .93) / .07, 0, 1), low = P([0, 6, 0]);
   mist(low[0], low[1], (95 + back * 60 + flash * 50) * S, [255, 168, 84], .45 + back * .4 + flash * .3);
   const sets = [[], [], [], [], [], []]; for (const s of STONES) { const v = clamp((f - s.o) * 14, 0, 1), q = s.l.map(p => P([p[0], p[1], p[2]])), z = q[0][2]; sets[v < .5 ? 0 : v < 1 && flash > 0 ? 5 : z < -45 ? 1 : z < 0 ? 2 : z < 45 ? 3 : 4].push(q); }
@@ -354,7 +418,7 @@ function frame(now) {
   requestAnimationFrame(frame); if (!awake) { last = now; return; } const raw = (now - last) / 1000 || 0; if (calm && raw < .09 && !grip && !drag && !turn) return; last = now; const dt = Math.min(raw, 1), e = calm ? 1 : 1 - Math.exp(-Math.min(dt, .05) * 5);
   if (dive !== diveTo) { dive += (diveTo - dive) * (calm ? 1 : 1 - Math.exp(-dt * 7)); if (Math.abs(diveTo - dive) < .002) dive = diveTo; approach(); }
   if (!calm) time += Math.min(dt, .05); idle += dt; flash = calm ? 0 : Math.max(0, flash - dt * .5);
-  if (sharp > .45 && raw > .045 && raw < .5 && !calm) { if (++slow > 45) { sharp *= .7; slow = 0; size(); } } else slow = Math.max(0, slow - 1);
+  if (sharp > .45 && raw > .045 && raw < .5 && !calm) { if (++slow > 45) { sharp *= .7; slowed = slowed ? slowed * 1.25 : 1.25; slow = 0; size(); if (dive) approach(); } } else slow = Math.max(0, slow - 1);
   if (!inside) back += (found.length / TOTAL - back) * (calm ? 1 : Math.min(1, dt * 1.4)); if (!inside && Math.abs(found.length / TOTAL - back) < .002) back = found.length / TOTAL;
   if (!turn && !calm) { push *= .94; spin += push + dt * .045; } sway += ((calm || !mouse.on ? 0 : (mouse.x / W - .5) * -.34) - sway) * e;
   const j = job; if (j) { j.at += dt; if (!calm) { if (j.step < 3 && j.at > LONG(j.step)) next(); else if (j.step === 4 && j.at > 2.6 + j.said * .055) rest(); } }
