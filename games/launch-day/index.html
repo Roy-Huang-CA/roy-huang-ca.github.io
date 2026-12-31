@@ -81,6 +81,10 @@
 
     /* START, PAUSE, REPORT */
     .sheet { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem; background: var(--raised); overflow: auto; }
+    .buddy { display: block; flex: none; align-self: center; width: auto; height: clamp(5rem, 17dvh, 9rem); }
+    @media (max-height: 43rem) { .buddy { height: 4rem; margin-bottom: -0.5rem; } }
+    @media (max-height: 40rem) { .buddy { display: none; } }
+    .feel { display: flex; align-items: center; gap: 0.45rem; } .feel img { width: 1.6rem; height: 2.1rem; margin-block: -0.35rem; object-fit: contain; }
     .sheet > :first-child { margin-top: auto; }
     .sheet > :last-child { margin-bottom: auto; }
     .sheet h1, .sheet h2 { font-size: 2.5rem; letter-spacing: -0.02em; }
@@ -146,7 +150,7 @@
         <button class="pause" id="pause" type="button">Pause</button>
       </div>
       <div class="mood" id="moodRow">
-        <span>Mood</span>
+        <span class="feel"><img id="feel" src="../../art/phone.webp" alt=""> Mood</span>
         <div class="track"><div class="fill" id="fill"></div></div>
         <b id="mood">60</b>
       </div>
@@ -164,12 +168,14 @@
     </div>
 
     <div class="sheet news" id="news" hidden>
+      <img class="buddy" id="newsPic" src="../art/phone-happy.webp" alt="">
       <h2 tabindex="-1">4:00 PM: Bo goes live</h2>
       <p id="newsText"></p>
       <button class="go" id="onward" type="button" aria-describedby="newsText">Back to work</button>
     </div>
 
     <div class="sheet" id="start">
+      <img class="buddy" src="../../art/phone.webp" alt="">
       <h1>Launch Day</h1>
       <p>Your game, <b>Gravy Knights</b>, just went live and you run its accounts. Keep players happy until 5:00 PM. Anything you leave alone gets louder.</p>
       <dl class="rules">
@@ -183,6 +189,7 @@
     </div>
 
     <div class="sheet" id="paused" hidden>
+      <img class="buddy" src="../art/phone-asleep.webp" alt="">
       <h2 tabindex="-1">Paused</h2>
       <p>The internet can wait. Probably.</p>
       <button class="go" id="resume" type="button">Keep going</button>
@@ -190,6 +197,7 @@
     </div>
 
     <div class="sheet" id="end" hidden>
+      <img class="buddy" id="after" src="../art/phone-happy.webp" alt="">
       <h2 id="rank" tabindex="-1"></h2>
       <p id="story"></p>
       <dl class="stats" id="stats"></dl>
@@ -364,6 +372,7 @@
       else if (g.bo) { g.streamed = "Disaster"; text = "Bo's save vanishes at level 3, in front of 80,000 people."; change(-18); remember(card("save"), "bo", 18); }
       else { g.streamed = "Missed"; text = "Bo is playing your rival's soup game instead."; change(-5); }
       $("newsText").textContent = text;
+      face("newsPic", { Huge: "happy", Disaster: "broken" }[g.streamed]);
       if (g.mood > 0) hold("news", true);
     }
 
@@ -400,6 +409,9 @@
     /* Messages speed up through the day. The two emergencies come almost together. */
     const gap = () => g.seen === 5 ? 0.7 : Math.max(1.4, 2.2 - g.t * 0.02);
 
+    /* the phone shows how it is going. No name means the worried one. */
+    for (const n of ["happy", "asleep", "broken"]) new Image().src = `../art/phone-${n}.webp`;   /* ready before they are needed */
+    const face = (id, how) => { const src = how ? `../art/phone-${how}.webp` : "../../art/phone.webp", i = $(id); if (i.getAttribute("src") !== src) i.src = src; };
     function draw() {
       const mins = 540 + Math.min(1, g.t / DAY) * 480, h = Math.floor(mins / 60), m = Math.floor(mins % 60 / 5) * 5;
       $("clock").textContent = `${(h + 11) % 12 + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`;
@@ -407,6 +419,7 @@
       $("mood").textContent = Math.round(g.mood);
       $("fill").style.width = g.mood + "%";
       $("moodRow").classList.toggle("low", g.mood < 30);
+      face("feel", g.mood < 30 ? "broken" : g.mood >= 70 ? "happy" : "");
       const d = $("devs"), text = g.dev ? `busy for ${Math.ceil(g.dev.left / pace)}s (${g.dev.c.who})` : "free";
       if (d.dataset.t !== text) { d.dataset.t = text; const b = document.createElement("b"); b.textContent = "Devs: "; d.replaceChildren(b, text); }
       g.on.forEach((m, i) => {
@@ -430,6 +443,7 @@
       const score = Math.round(g.players);
       let best = 0;
       try { best = +localStorage.getItem("launchDayBest") || 0; localStorage.setItem("launchDayBest", Math.max(best, score)); } catch (e) {}
+      face("after", dead ? "broken" : share >= 0.65 ? "happy" : "");
       $("rank").textContent = rank; $("story").textContent = story;
       const rows = [["Good calls", `${g.good} of ${calls}`], ["Left too long", g.blown], ["Bo's 4:00 PM show", g.streamed || "Never happened"], ["Final mood", Math.round(g.mood)], ["Players", Math.round(g.players).toLocaleString("en-US")]];
       if (best) rows.push([score > best ? "New best! Old best" : "Your best", best.toLocaleString("en-US")]);
