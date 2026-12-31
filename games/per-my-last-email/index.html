@@ -42,7 +42,7 @@
 
     /* THE EMAIL THAT CAME IN */
     .mail { display: grid; grid-template-columns: auto 1fr; gap: 0.1rem 0.7rem; padding: 0.1rem 0.25rem; }
-    .face { grid-row: span 2; display: grid; place-items: center; width: 2.6rem; height: 2.6rem; border-radius: 50%; background: var(--accent); color: var(--cream); font-weight: 600; }
+    .face { grid-row: span 2; display: grid; place-items: center; width: 3.6rem; height: 3.6rem; overflow: hidden; border-radius: 50%; background: var(--accent); color: var(--cream); font-weight: 600; }
     .from { font-weight: 600; }
     .from span { color: var(--muted); font-weight: 400; }
     .mail .body { grid-column: 1 / -1; padding-top: 0.35rem; font-size: 1.125rem; }
@@ -85,6 +85,11 @@
 
     /* SHEETS */
     .sheet { position: absolute; inset: 0; z-index: 2; display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem; background: var(--raised); overflow: auto; }
+    .buddy { display: block; flex: none; align-self: center; width: auto; height: clamp(5rem, 17dvh, 9rem); }
+    @media (max-height: 43rem) { .buddy { height: 4rem; margin-bottom: -0.5rem; } }
+    @media (max-height: 40rem) { .buddy { display: none; } }
+    .face img { width: 100%; height: 3.35rem; object-fit: contain; object-position: 50% 100%; align-self: end; }
+    .felt { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 0.9rem; } .felt img { width: 5.6rem; height: 5rem; object-fit: contain; }
     .sheet > * { flex: none; }
     .sheet > :first-child { margin-top: auto; }
     .sheet > :last-child { margin-bottom: auto; }
@@ -106,7 +111,7 @@
       h1, h2 { font-size: 2.1rem; }
       .bar { padding-block: 0.35rem; }
       .scroll { gap: 0.4rem; padding-block: 0.45rem; }
-      .face { width: 2.2rem; height: 2.2rem; }
+      .face { width: 2.7rem; height: 2.7rem; } .face img { height: 2.5rem; } .felt img { width: 4.6rem; height: 4.2rem; }
       .mail .body { padding-top: 0.15rem; font-size: 1rem; }
       .draft { padding: 0.45rem 0.75rem; }
       #draft { font-size: 1rem; }
@@ -143,13 +148,14 @@
     <div class="pad" data-behind>
       <div id="bubbles"></div>
       <div class="done" id="done" hidden>
-        <div><p id="stamp"></p><p id="reply"></p></div>
+        <div class="felt"><img id="felt" src="../art/mail-smug.webp" alt=""><div><p id="stamp"></p><p id="reply"></p></div></div>
         <button type="button" class="go" id="next">Next email</button>
       </div>
     </div>
     <p id="live" aria-live="polite" style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)"></p>
 
     <div class="sheet" id="start">
+      <img class="buddy" src="../art/mail-smug.webp" alt="">
       <h1>Per My Last Email</h1>
       <p>Three ridiculous emails need a reply. Be as sassy as you can while staying technically professional.</p>
       <ol class="how">
@@ -162,6 +168,7 @@
     </div>
 
     <div class="sheet" id="end" hidden>
+      <img class="buddy" id="after" src="../art/mail-smug.webp" alt="">
       <h2 id="rank" tabindex="-1"></h2>
       <p id="story"></p>
       <p class="small" id="bestTitle"></p>
@@ -258,6 +265,7 @@
     }
 
     const $ = id => document.getElementById(id);
+    for (const n of ["greg", "diane", "hr", "todd", "it", "brenda", "karl", "mail-glad", "mail-shock"]) new Image().src = `../art/${n}.webp`;   /* ready before they are needed */
     let run = null, stage = "start", changed = 0;   /* stage: start, pick, send, reply or end */
     const sum = () => run.picks.reduce((a, p) => a + p.sass, 0);
     const node = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
@@ -269,7 +277,7 @@
       const m = run.mails[run.at], n = run.picks.length, total = sum();
       $("where").textContent = `Email ${run.at + 1} of 3`;
       $("score").textContent = `Score ${run.results.reduce((a, r) => a + r.points, 0)}`;
-      $("face").textContent = m.who === "HR" || m.who.startsWith("IT") ? m.who.slice(0, 2) : m.who[0];
+      const who = m.who.split(" ")[0].toLowerCase(), pic = $("face").firstElementChild; if (!pic || pic.dataset.who !== who) { const i = new Image(); i.alt = ""; i.dataset.who = who; i.src = `../art/${who}.webp`; $("face").replaceChildren(i); }
       $("from").replaceChildren(m.who + " ", node("span", "", m.role)); $("subject").textContent = m.subject; $("body").textContent = m.body;
       const empty = i => { const e = node("span", "blank" + (i === n ? " now" : "")); e.setAttribute("role", "img"); e.setAttribute("aria-label", "blank"); return e; };
       const slot = i => i < n ? node("span", "fill" + (i === n - 1 ? " new" : ""), run.picks[i].text) : empty(i);
@@ -310,6 +318,7 @@
       const m = run.mails[run.at], r = judge(sum(), m.limit), pool = MEH[r.tier];
       run.results.push({ ...r, limit: m.limit, sass: sum(), mail: m, picks: run.picks }); show("reply");
       $("stamp").textContent = { over: "OVER THE LINE", perfect: "ON THE LINE", fine: "GOT AWAY WITH IT", bland: "TOO NICE" }[r.tier];
+      $("felt").src = `../art/mail-${{ over: "shock", perfect: "glad" }[r.tier] || "smug"}.webp`;
       $("stamp").className = r.tier; $("reply").textContent = m[r.tier] || pool[Math.random() * pool.length | 0];
       $("next").textContent = run.at === 2 ? "See how it went" : "Next email";
       $("live").textContent = `${$("stamp").textContent}. ${$("reply").textContent}`;
@@ -320,6 +329,7 @@
       if (run.at < 2) { run.at++; return open(); }
       stage = "end"; changed = performance.now();
       const v = verdict(run.results), best = [...run.results].sort((a, b) => b.points / b.limit - a.points / a.limit || b.sass - a.sass)[0];
+      $("after").src = `../art/mail-${v.rank === "Open to Work" ? "shock" : v.got === v.most ? "glad" : "smug"}.webp`;
       $("rank").textContent = v.rank; $("story").textContent = `${v.story} Score: ${v.got} of ${v.most}.`;
       $("bestTitle").textContent = best.points ? `Your finest work, to ${best.mail.who}:` : `Exhibit A, to ${best.mail.who}:`;
       $("best").textContent = written(best.mail, best.picks); $("copy").textContent = "Copy this email";
