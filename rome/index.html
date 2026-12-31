@@ -18,7 +18,9 @@ h1{position:absolute;z-index:1;inset:4.5% 0 auto;margin:0;text-align:center;font
 /* inside the homepage, before "Enter Rome": only the scene */
 h1,#signs,#words,#foot,#top{transition:opacity 1s,visibility 1s}
 .inside #leave{display:none}.inside #top{justify-content:flex-end}
-.look h1,.look #signs,.look #words,.look #foot,.look #top{opacity:0;visibility:hidden}
+/* on the homepage it is only shown: the parts of the assistant get plain names */
+.look #signs button{opacity:var(--near,0);font-weight:700;transition:none}
+.look h1,.look #words,.look #foot,.look #top{opacity:0;visibility:hidden}
 #signs button{position:absolute;left:0;top:0;width:140px;height:44px;margin:0 0 0 -70px;padding:0;border:0;background:none;color:inherit;font:inherit;pointer-events:none;opacity:.8;transition:opacity .3s;text-shadow:0 1px 3px #000d,0 0 10px #000b}
 #signs button.lit,#signs button:focus-visible{opacity:1}
 #signs button:focus-visible{outline:2px solid #fdeccf;outline-offset:-5px;border-radius:22px}
@@ -88,17 +90,17 @@ void main(){
 const $ = id => document.getElementById(id), world = $("world"), TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 /* at and ph: where a constellation hangs on wide screens and on phones. fig: its lines, y grows downward */
 const SIGNS = [
-  {id: "s", name: "The Scribe", c: [255, 218, 140], at: [.265, .36], ph: [.19, .262], tip: "The Scribe writes everything down, so you never explain it twice.",
+  {id: "s", name: "The Scribe", plain: "Memory", c: [255, 218, 140], at: [.265, .36], ph: [.19, .262], tip: "The Scribe writes everything down, so you never explain it twice.",
    fig: [[[-32, -26], [22, -26]], [[-26, -26], [-26, 22]], [[16, -26], [16, 22]], [[-32, 22], [22, 22]], [[-17, -12], [7, -12]], [[-17, 0], [2, 0]], [[2, 12], [38, -32]]]},
-  {id: "m", name: "The Messenger", c: [255, 146, 112], at: [.115, .56], ph: [.17, .565], tip: "The Messenger drafts the email, but never sends it alone.",
+  {id: "m", name: "The Messenger", plain: "Email", c: [255, 146, 112], at: [.115, .56], ph: [.17, .565], tip: "The Messenger drafts the email, but never sends it alone.",
    fig: [[[-36, 20], [-26, -8], [-6, -28], [38, -38], [24, -20], [32, -16], [15, -4], [21, 1], [3, 10], [-36, 20]], [[-26, -8], [24, -20]], [[-31, 6], [15, -4]]]},
-  {id: "t", name: "The Treasurer", c: [244, 178, 80], at: [.255, .77], ph: [.29, .725], tip: "The Treasurer knows what it cost, and what was promised.",
+  {id: "t", name: "The Treasurer", plain: "Records", c: [244, 178, 80], at: [.255, .77], ph: [.29, .725], tip: "The Treasurer knows what it cost, and what was promised.",
    fig: [[[0, -38], [0, 28]], [[-15, 28], [15, 28]], [[-30, -24], [30, -24]], [[-30, -24], [-43, 6], [-17, 6], [-30, -24]], [[30, -24], [17, 6], [43, 6], [30, -24]]]},
-  {id: "b", name: "The Builder", c: [255, 104, 116], at: [.735, .36], ph: [.81, .262], tip: "The Builder makes small things and breaks them first.",
+  {id: "b", name: "The Builder", plain: "Builds", c: [255, 104, 116], at: [.735, .36], ph: [.81, .262], tip: "The Builder makes small things and breaks them first.",
    fig: [[[-30, 28], [-30, -4], [-21, -25], [0, -35], [21, -25], [30, -4], [30, 28], [14, 28], [14, 0], [0, -16], [-14, 0], [-14, 28], [-30, 28]], [[-4, -35], [-2, -16]], [[-21, -25], [-9, -10]], [[21, -25], [9, -10]]]},
-  {id: "o", name: "The Owl", c: [112, 224, 190], at: [.885, .56], ph: [.83, .565], tip: "The Owl is a small AI on the home PC. It reads the long stuff.",
+  {id: "o", name: "The Owl", plain: "Local AI", c: [112, 224, 190], at: [.885, .56], ph: [.83, .565], tip: "The Owl is a small AI on the home PC. It reads the long stuff.",
    fig: [[[-22, -38], [-9, -27], [9, -27], [22, -38], [27, -6], [15, 25], [0, 34], [-15, 25], [-27, -6], [-22, -38]], [[-17, -13], [-10, -20], [-3, -13], [-10, -6], [-17, -13]], [[3, -13], [10, -20], [17, -13], [10, -6], [3, -13]], [[-4, -3], [0, 5], [4, -3]], [[-12, 12], [0, 18], [12, 12]]]},
-  {id: "c", name: "The Critic", c: [226, 162, 240], at: [.745, .77], ph: [.71, .725], tip: "The Critic is a second AI whose whole job is to disagree.",
+  {id: "c", name: "The Critic", plain: "Second opinion", c: [226, 162, 240], at: [.745, .77], ph: [.71, .725], tip: "The Critic is a second AI whose whole job is to disagree.",
    fig: [[[-29, -29], [0, -35], [29, -29], [27, 4], [13, 27], [0, 34], [-13, 27], [-27, 4], [-29, -29]], [[-19, -14], [-6, -10]], [[6, -10], [19, -14]], [[-13, 17], [0, 10], [13, 17]], [[0, -10], [-3, 2], [3, 2]]]}
 ];
 /* title, first line, second line, then either [question, thumb up, thumb down] or one ending */
@@ -122,7 +124,8 @@ const JOBS = {
 const ORDER = "smtboc", key = (a, b) => ORDER.indexOf(a.id) < ORDER.indexOf(b.id) ? a.id + b.id : b.id + a.id, TOTAL = Object.keys(JOBS).length;
 const ROMAN = ["I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI", "XII", "XIII", "XIV", "XV"];
 const read = k => { try { return JSON.parse(localStorage.getItem(k) || "[]").filter(q => JOBS[q]); } catch { return []; } };
-let found = [...new Set(read("rome-found"))], sent = read("rome-sent").filter(k => found.includes(k));
+const shown0 = parent !== window && location.hash === "#view";   /* the homepage shows it the same to everyone */
+let found = shown0 ? [] : [...new Set(read("rome-found"))], sent = shown0 ? [] : read("rome-sent").filter(k => found.includes(k));
 const save = () => { try { localStorage.setItem("rome-found", JSON.stringify(found)); localStorage.setItem("rome-sent", JSON.stringify(sent)); } catch {} };
 
 /* ---------- shapes ---------- */
@@ -160,7 +163,8 @@ if (gl) {
 let dive = 0, diveTo = 0, base = null;
 function approach() {
   mid.x = base.x; mid.y = base.y + (H * .47 - base.y) * dive; S = base.S * (1 + dive * .8);
-  for (const s of SIGNS) { s.x = base.x + (s.bx - base.x) * (1 + dive * .16); s.y = mid.y + (s.by - base.y) * (1 + dive * .3); s.k = s.bk * (1 + dive * .4); }
+  for (const s of SIGNS) { s.x = base.x + (s.bx - base.x) * (1 + dive * (phone ? -.03 : .1)); s.y = mid.y + (s.by - base.y) * (1 + dive * (phone ? .2 : .3)); s.k = s.bk * (1 + dive * .4); s.tag.style.transform = `translate(${s.x}px,${s.y + (inside ? 50 : 42) * s.k}px)`; }
+  if (inside) world.style.setProperty("--near", clamp(dive * 2 - 1, 0, 1).toFixed(2));
 }
 function size() {
   W = world.clientWidth; H = world.clientHeight; phone = W < 760 && H > W; U = clamp(Math.min(W / 1280, H / 800), .5, 1.5); if (phone) U = clamp(Math.min(W / 520, H / 900), .6, 1.1);
@@ -191,7 +195,7 @@ function ring(i, up = 1, late = 0) { if (!loud) return; const t = au.ac.currentT
 const inside = parent !== window && location.hash === "#view", goHome = () => parent.postMessage({rome: "leave"}, "*");
 
 /* ---------- play ---------- */
-let time = 0, back = found.length / TOTAL, pick = null, told = null, mouse = {x: 0, y: 0, on: false}, drag = false, turn = null, spin = .5, push = 0, sway = 0, job = null, idle = 0, ghost = null, thumb = 0, grip = null, flash = 0;
+let time = 0, back = parent !== window && location.hash === "#view" ? .9 : found.length / TOTAL, pick = null, told = null, mouse = {x: 0, y: 0, on: false}, drag = false, turn = null, spin = .5, push = 0, sway = 0, job = null, idle = 0, ghost = null, thumb = 0, grip = null, flash = 0;
 const comet = {x: 0, y: 0, a: 0}, num = s => ORDER.indexOf(s.id), byId = id => SIGNS.find(s => s.id === id);
 /* a name counts as part of its constellation */
 const near = (px, py) => SIGNS.find(s => Math.abs(px - s.x) < s.tag.offsetWidth * .42 && py > s.y + 42 * s.k && py < s.y + 42 * s.k + 36) || SIGNS.map(s => [Math.hypot(px - s.x, py - s.y - 8 * s.k), s]).filter(q => q[0] < Math.max(46, 66 * q[1].k)).sort((a, b) => a[0] - b[0])[0]?.[1];
@@ -249,7 +253,7 @@ world.onpointerdown = e => {
 world.onpointermove = e => {
   mouse = {x: e.clientX, y: e.clientY, on: true}; idle = 0;
   if (grip) { if (e.pointerId === grip.id) thumb = clamp((e.clientY - grip.y) / (75 * Math.max(.8, U)), -1, 1); return; }
-  if (turn) { if (e.pointerId === turn.id) { push = (e.clientX - turn.x) * -.006; spin += push; turn.x = e.clientX; } return; }
+  if (turn) { if (e.pointerId === turn.id) { push = (e.clientX - turn.x) * .006; spin += push; turn.x = e.clientX; } return; }
   if (job) { world.style.cursor = job.step === 3 && Math.hypot(e.clientX - court.x, e.clientY - court.y) < 90 * U ? "ns-resize" : ""; return; }
   const s = near(e.clientX, e.clientY); world.style.cursor = s ? "crosshair" : "";
   if (s !== told && (s || !pick)) { if (s) { told = s; if (s !== pick) speak(!pick ? s.tip : found.includes(key(pick, s)) ? `${JOBS[key(pick, s)][0]}, again?` : `${pick.name} and ${s.name}?`); } else if (told && found.length < TOTAL) invite(); else told = null; mark(); }
@@ -261,6 +265,7 @@ const lift = e => {
 };
 world.onpointerup = world.onpointercancel = lift;
 addEventListener("keydown", e => {
+  if (inside) return;
   if (e.key === "Escape") { if (inside && !pick) goHome(); else if (job?.step === 3) answer(false); else if (pick) drop(); else if (inside && !job) goHome(); }
   if (job?.step === 3 && (e.key === "ArrowUp" || e.key === "ArrowDown")) { e.preventDefault(); answer(e.key === "ArrowUp"); }
 });
@@ -285,13 +290,33 @@ function figure(list, px, py, k, c, a, rot = 0) {
   x.strokeStyle = rgb(c); x.lineJoin = "round"; for (const [w, o] of [[7, .13], [1.6, .9]]) { x.lineWidth = w * Math.max(.75, k); x.globalAlpha = o * a; x.beginPath(); for (const l of q) l.forEach((p, i) => i ? x.lineTo(...p) : x.moveTo(...p)); x.stroke(); }
   for (const l of q) l.forEach((p, i) => glow(p[0], p[1], (i % 2 ? 5.5 : 8) * Math.max(.7, k), c, a));
 }
+/* one brain: every constellation is joined to its neighbors and to the center, always. Idea by ChatGPT, a ring and six spokes */
+const RING = ["s", "b", "o", "c", "t", "m"].map(id => SIGNS.find(s => s.id === id)), beats = [{on: 0, t: 0, wait: 1}, {on: 7, t: 0, wait: 3.5}];
+let woven = 1;
+function wire(i) {   /* 0 to 5: around the ring. 6 to 11: from the center outwards */
+  const b = RING[i % 6], a = i < 6 ? RING[(i + 5) % 6] : {x: mid.x, y: mid.y - 6 * S, c: GOLD, k: 0}, dx = b.x - a.x, dy = b.y - a.y, n = Math.hypot(dx, dy) || 1, r1 = a.k ? 36 * a.k : 60 * S, r2 = 36 * b.k;
+  const A = {x: a.x + dx / n * Math.min(r1, n * .3), y: a.y + dy / n * Math.min(r1, n * .3)}, B = {x: b.x - dx / n * Math.min(r2, n * .3), y: b.y - dy / n * Math.min(r2, n * .3)};
+  let mx = (A.x + B.x) / 2, my = (A.y + B.y) / 2; const ox = mx - mid.x, oy = my - mid.y, o = Math.hypot(ox, oy) || 1, bow = i < 6 ? n * .11 : 0; mx += ox / o * bow; my += oy / o * bow; if (i >= 6) { mx += -dy / n * n * .07; my += dx / n * n * .07; }
+  return {A, B, M: {x: mx, y: my}, ca: a.c, cb: b.c, at: t => { const u = 1 - t; return {x: u*u*A.x + 2*u*t*mx + t*t*B.x, y: u*u*A.y + 2*u*t*my + t*t*B.y}; }};
+}
+function weave(dt) {
+  if (dive < .05 && !phone) woven = 0; else if (dive > .45 || phone) woven = Math.min(1, woven + dt / 2.6); if (calm) woven = 1;
+  for (let i = 0; i < 12; i++) {
+    const w = wire(i), spoke = i >= 6, up = spoke ? clamp(woven / .4, 0, 1) : clamp((woven - .35 - i * .085) / .14, 0, 1); if (up <= 0) continue;
+    const g = x.createLinearGradient(w.A.x, w.A.y, w.B.x, w.B.y); g.addColorStop(0, rgb(w.ca)); g.addColorStop(.3, "#f6dfb0"); g.addColorStop(.7, "#f6dfb0"); g.addColorStop(1, rgb(w.cb)); x.strokeStyle = g; x.lineCap = "round";
+    for (const [wide, o] of [[9, spoke ? .07 : .13], [spoke ? 1.2 : 1.9, spoke ? .5 : .95]]) { x.lineWidth = wide; x.globalAlpha = o; x.beginPath(); for (let k = 0; k <= 24; k++) { const p = w.at(k / 24 * up); k ? x.lineTo(p.x, p.y) : x.moveTo(p.x, p.y); } x.stroke(); }
+    for (const t of spoke ? [.55, .8] : [.2, .5, .76]) if (t < up) { const p = w.at(t); glow(p.x, p.y, (spoke ? 6 : 9) + (t * 97 % 3), t < .5 ? w.ca : w.cb, .95); }
+  }
+  /* now and then a thought travels along one line */
+  if (!calm && woven === 1) for (const b of beats) { if (b.wait > 0) { b.wait -= dt; continue; } b.t += dt / 4.6; if (b.t >= 1) { b.on = Math.random() * 12 | 0; b.t = 0; b.wait = 1.5 + Math.random() * 3; continue; } const w = wire(b.on), t = ease(b.t), o = Math.sin(b.t * Math.PI); for (let k = 0; k < 7; k++) { const p = w.at(Math.max(0, t - k * .018)); glow(p.x, p.y, 13 - k * 1.5, GOLD, o * (.9 - k * .12)); } }
+}
 function sign(s) {
   const co = Math.cos(sway * 1.4 + (spin - .5) * .25), si = Math.sin(sway * 1.4 + (spin - .5) * .25), k = s.k, q = s.dots.map(d => { const X = d[0] * co + d[2] * si, Z = d[2] * co - d[0] * si; return [s.x + X * k, s.y + d[1] * k, Z]; });
   x.strokeStyle = rgb(s.c); x.lineWidth = .8; x.globalAlpha = .13 + s.heat * .24; x.beginPath(); for (const [a, b] of s.links) { x.moveTo(q[a][0], q[a][1]); x.lineTo(q[b][0], q[b][1]); } x.stroke();
   q.forEach((p, i) => glow(p[0], p[1], (1.8 + s.dots[i][3] * 2.4) * Math.sqrt(k), s.c, (.3 + s.heat * .5) * (.75 + p[2] / 300)));
   figure(s.fig, s.x, s.y, k, s.c, .62 + s.heat * .38);
   /* five small stars, one per partner, lit in the partner's color once that pair is found */
-  SIGNS.filter(o => o !== s).forEach((o, n) => { const px = s.x + (n - 2) * 15 * k, py = s.y + (47 - Math.abs(n - 2) * 1.6) * k; found.includes(key(s, o)) ? glow(px, py, 9 * Math.max(.75, k), o.c, 1) : glow(px, py, 4, s.c, .3); });
+  SIGNS.filter(o => o !== s).forEach((o, n) => { const px = s.x + (n - 2) * 15 * k, py = s.y + (47 - Math.abs(n - 2) * 1.6) * k; inside || found.includes(key(s, o)) ? glow(px, py, 9 * Math.max(.75, k), o.c, 1) : glow(px, py, 4, s.c, .3); });
 }
 /* roads of light from the arena to a constellation */
 const road = (s, r) => { const [t, u, v, bx, by] = r, a = P(oval(t, 20)), e = {x: s.x + u * s.k, y: s.y + v * s.k}; return [a, {x: (a[0] + e.x) / 2 + bx * S, y: (a[1] + e.y) / 2 + (by - 20) * S}, e]; };
@@ -305,7 +330,7 @@ function dial() {
   x.strokeStyle = rgb(GOLD); loop(146, .34, 1); loop(176, .5, 1.2); loop(181, .22, 1);
   x.globalAlpha = .4; x.lineWidth = 1; x.beginPath(); for (let i = 0; i < 120; i++) { const t = i / 120 * TAU, a = P([Math.cos(t) * 181, 0, Math.sin(t) * 181]), b = P([Math.cos(t) * (i % 8 ? 185 : 192), 0, Math.sin(t) * (i % 8 ? 185 : 192)]); x.moveTo(a[0], a[1]); x.lineTo(b[0], b[1]); } x.stroke();
   x.textAlign = "center"; x.textBaseline = "middle";
-  ROMAN.forEach((n, i) => { const t = (i + .5) / 15 * TAU + .3, p = P([Math.cos(t) * 161, 0, Math.sin(t) * 161]), on = i < found.length, hot = on && i === found.length - 1 ? flash : 0; if (on) glow(p[0], p[1], (17 + hot * 40) * S * .7, GOLD, .45 + hot * .5); x.globalAlpha = on ? 1 : .42; x.fillStyle = on ? "#fff1cf" : rgb(GOLD); x.font = `600 ${Math.max(9, 11.5 * S * p[3])}px Cinzel, Georgia, serif`; x.fillText(n, p[0], p[1]); });
+  ROMAN.forEach((n, i) => { const t = (i + .5) / 15 * TAU + .3, p = P([Math.cos(t) * 161, 0, Math.sin(t) * 161]), on = inside || i < found.length, hot = on && !inside && i === found.length - 1 ? flash : 0; if (on && !inside) glow(p[0], p[1], (17 + hot * 40) * S * .7, GOLD, .45 + hot * .5); x.globalAlpha = inside ? .3 : on ? 1 : .42; x.fillStyle = on ? "#fff1cf" : rgb(GOLD); x.font = `600 ${Math.max(9, 11.5 * S * p[3])}px Cinzel, Georgia, serif`; x.fillText(n, p[0], p[1]); });
 }
 function arena() {
   const f = .36 + .64 * back, blaze = clamp((back - .93) / .07, 0, 1), low = P([0, 6, 0]);
@@ -320,7 +345,7 @@ function arena() {
 function lightUp() {
   const L = new Float32Array(24), C = new Float32Array(24), k = sky.width / W, set = (n, px, py, v, c) => { L.set([px * k, py * k, v], n * 3); C.set(c.map(q => q / 255), n * 3); };
   SIGNS.forEach((s, n) => set(n, s.x, s.y, .42 + s.heat * .8, s.c)); set(6, mid.x, mid.y, .9 + back * .8 + flash, [255, 150, 74]); set(7, comet.x, comet.y, comet.a * .7, GOLD);
-  gl.uniform2f(loc.R, sky.width, sky.height); gl.uniform2f(loc.O, mid.x * k, mid.y * k); gl.uniform1f(loc.T, time); gl.uniform1f(loc.Z, 1 + dive * 0.55); gl.uniform1f(loc.D, clamp((back - .45) / .55, 0, 1)); gl.uniform1f(loc.Y, sway * 2 + Math.sin(spin) * .5); gl.uniform3fv(loc.L, L); gl.uniform3fv(loc.C, C); gl.drawArrays(gl.TRIANGLES, 0, 3);
+  gl.uniform2f(loc.R, sky.width, sky.height); gl.uniform2f(loc.O, mid.x * k, mid.y * k); gl.uniform1f(loc.T, time); gl.uniform1f(loc.Z, 1 + dive * 0.55); gl.uniform1f(loc.D, inside ? 0 : clamp((back - .45) / .55, 0, 1)); gl.uniform1f(loc.Y, sway * 2 + Math.sin(spin) * .5); gl.uniform3fv(loc.L, L); gl.uniform3fv(loc.C, C); gl.drawArrays(gl.TRIANGLES, 0, 3);
 }
 /* where a finished job goes: into the arena, or out to a place in the sky where it stays */
 const berth = k => { const n = Object.keys(JOBS).indexOf(k); return {x: W * (.07 + .86 * ((n * .618 + .1) % 1)), y: H * (phone ? .165 : .055) + (n % 3) * H * (phone ? .012 : .045)}; };
@@ -330,14 +355,14 @@ function frame(now) {
   if (dive !== diveTo) { dive += (diveTo - dive) * (calm ? 1 : 1 - Math.exp(-dt * 7)); if (Math.abs(diveTo - dive) < .002) dive = diveTo; approach(); }
   if (!calm) time += Math.min(dt, .05); idle += dt; flash = calm ? 0 : Math.max(0, flash - dt * .5);
   if (sharp > .45 && raw > .045 && raw < .5 && !calm) { if (++slow > 45) { sharp *= .7; slow = 0; size(); } } else slow = Math.max(0, slow - 1);
-  back += (found.length / TOTAL - back) * (calm ? 1 : Math.min(1, dt * 1.4)); if (Math.abs(found.length / TOTAL - back) < .002) back = found.length / TOTAL;
+  if (!inside) back += (found.length / TOTAL - back) * (calm ? 1 : Math.min(1, dt * 1.4)); if (!inside && Math.abs(found.length / TOTAL - back) < .002) back = found.length / TOTAL;
   if (!turn && !calm) { push *= .94; spin += push + dt * .045; } sway += ((calm || !mouse.on ? 0 : (mouse.x / W - .5) * -.34) - sway) * e;
   const j = job; if (j) { j.at += dt; if (!calm) { if (j.step < 3 && j.at > LONG(j.step)) next(); else if (j.step === 4 && j.at > 2.6 + j.said * .055) rest(); } }
   /* held still, the story waits for you too */
   $("more").hidden = !(calm && job && job.step !== 3);
   if (!grip) { const to = job?.step === 4 && job.asks ? (job.yes ? -1 : 1) : 0; thumb += (to - thumb) * (calm ? 1 : Math.min(1, dt * 9)); }
   /* nobody touching it: the stars show how it is done, with a pair not found yet */
-  if (!job && !pick && !turn && idle > 3.4) { if (!ghost) { const k = Object.keys(JOBS).filter(q => !found.includes(q)); if (k.length) { const p = k[Math.random() * k.length | 0]; ghost = {a: byId(p[0]), b: byId(p[1]), t: 0}; } } else if ((ghost.t += calm ? 0 : dt) > 4.5) { ghost = null; idle = 1.6; } } else ghost = null;
+  if (!inside && !job && !pick && !turn && idle > 3.4) { if (!ghost) { const k = Object.keys(JOBS).filter(q => inside || !found.includes(q)); if (k.length) { const p = k[Math.random() * k.length | 0]; ghost = {a: byId(p[0]), b: byId(p[1]), t: 0}; } } else if ((ghost.t += calm ? 0 : dt) > 4.5) { ghost = null; idle = 1.6; } } else ghost = null;
   const act = job && (job.step === 1 ? job.a : job.step === 2 ? job.b : null);
   for (const s of SIGNS) { const want = s === act || s === pick || s === told ? 1 : job ? (s === job.a || s === job.b ? .55 : 0) : pick ? (found.includes(key(pick, s)) ? -.4 : .65 + (calm ? 0 : .2 * Math.sin(time * 4))) : ghost && (s === ghost.a || s === ghost.b) ? .5 : mouse.on ? clamp(1 - Math.hypot(mouse.x - s.x, mouse.y - s.y) / (230 * U), 0, 1) * .8 : 0; s.heat += (want - s.heat) * e; }
 
@@ -348,7 +373,7 @@ function frame(now) {
   if (!loc) { const g = x.createLinearGradient(0, 0, 0, H); g.addColorStop(0, "#2b1433"); g.addColorStop(.7, "#e07a4a"); g.addColorStop(1, "#5a2320"); x.globalAlpha = clamp((back - .45) / .55, 0, 1) * .85; x.fillStyle = g; x.fillRect(0, 0, W, H); }
   x.globalCompositeOperation = "lighter";
   for (const k of sent) { if (job?.step === 4 && job.k === k && job.way === "out") continue; const b = berth(k); glow(b.x, b.y, 11, GOLD, calm ? .9 : .75 + .25 * Math.sin(time * 1.5 + b.x)); }
-  for (const s of SIGNS) roads(s); dial(); arena(); for (const s of SIGNS) sign(s);
+  for (const s of SIGNS) roads(s); if (inside) weave(dt); dial(); arena(); for (const s of SIGNS) sign(s);
   if (ghost) string(ghost.a, ghost.b, ghost.a.c, ghost.b.c, .55 * (calm ? 1 : Math.min(1, (4.5 - ghost.t) * 1.2)), calm ? 1 : ease(clamp(ghost.t / 2.6, .001, 1)));
   if (job) string(job.a, job.b, job.a.c, job.b.c, job.step === 4 ? Math.max(.15, 1 - job.at) : 1);
   if (pick && (mouse.on || told !== pick)) { const over = told && told !== pick ? told : mouse; string(pick, over, pick.c, told && told !== pick ? told.c : GOLD, 1); glow(over.x, over.y, 24, GOLD, .8); }
@@ -363,9 +388,12 @@ function frame(now) {
 /* the homepage holds this page in a frame: it says when to wake, turn, play and rest */
 if (inside) {
   world.classList.add("look", "inside");
+  $("signs").inert = true;
+  for (const s of SIGNS) s.tag.textContent = s.plain;
   addEventListener("message", e => {
     if (e.source !== parent || !e.data) return; const m = e.data;
     if ("awake" in m) awake = !!m.awake; if (m.turn && !calm) spin += clamp(+m.turn || 0, -.5, .5);
+    if (m.drag) { push = clamp(+m.drag || 0, -.4, .4); spin += push; if (calm) push = 0; }   /* a finger on the homepage turns it, and it glides on */
     if ("dive" in m) diveTo = clamp(+m.dive || 0, 0, 1);
     if (m.mode === "play") { idle = 0; diveTo = 0; world.classList.remove("look"); }
     if (m.mode === "look") { world.classList.add("look"); $("ask").hidden = true; grip = turn = null; mouse.on = false; if (loud) sound(false); if (job) rest(); else if (pick) drop(); }
