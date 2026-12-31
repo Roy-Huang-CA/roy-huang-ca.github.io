@@ -956,6 +956,7 @@
       const wakeFrame = on => { if (ready && on !== awake) { awake = on; tell({ awake: on }); } };
       const hang = () => { if (frame) return; frame = document.createElement("iframe"); frame.title = "Animated map of the assistant"; frame.tabIndex = -1; frame.setAttribute("aria-hidden", "true"); frame.src = "rome-3d/index.html#view"; stage.prepend(frame); };
       addEventListener("message", e => {
+        if (frame && e.source === frame.contentWindow && e.data && e.data.rome === "lost") { ready = false; awake = null; stage.classList.remove("ready", "inside"); tour.hidden = true; return; }   /* the graphics are gone: show the still picture until it is back */
         if (!frame || e.source !== frame.contentWindow || !e.data || e.data.rome !== "ready") return;
         ready = true; awake = null; sent = -1; last = -1; wakeFrame(!pinned && near); if (!pinned) tell({ dive: 1 }); wake();
         setTimeout(() => stage.classList.add("ready"), small.matches ? 350 : 0);
