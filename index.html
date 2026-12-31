@@ -15,9 +15,11 @@
   <meta property="og:image:height" content="630">
   <meta property="og:image:alt" content="Roy Huang. I run campaigns, measure them, and build AI tools for the work.">
   <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="art/icon-64.png" type="image/png">
+  <link rel="apple-touch-icon" href="art/icon-180.png">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=Cinzel:wght@600&family=IBM+Plex+Mono:wght@500&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Audiowide&family=Bricolage+Grotesque:opsz,wght@12..96,500..800&family=IBM+Plex+Mono:wght@500&family=Instrument+Sans:wght@400;600&display=swap" rel="stylesheet">
 
   <script>
     /* Decides before anything is drawn whether to animate. Visitors who ask for less motion get the still page. */
@@ -126,7 +128,8 @@
     .cast { display: flex; align-items: flex-end; justify-content: space-between; gap: clamp(0.25rem, 2vw, 2rem); margin: auto 0 0; padding: 1.5rem 0 0; list-style: none; }
     .cast li { flex: 1 1 0; display: grid; justify-items: center; }
     .cast a { display: grid; justify-items: center; align-items: end; width: 100%; min-height: 4rem; }
-    .cast svg { display: block; width: 100%; max-width: 10.5rem; height: clamp(4.75rem, min(14vw, 24svh), 11rem); transform-origin: 50% 100%; }
+    .cast img, .games .art img { object-fit: contain; object-position: 50% 100%; }
+    .cast img { display: block; width: 100%; max-width: 10.5rem; height: clamp(4.75rem, min(14vw, 24svh), 11rem); transform-origin: 50% 100%; }
     .start { display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1.5rem; margin-top: 1.25rem; }
     .invite { margin: 0; color: var(--gold); font-weight: 600; }
 
@@ -148,7 +151,7 @@
     .posts button:not([aria-disabled]):hover { border-color: var(--bar); }
     .posts [aria-disabled] { cursor: default; }
     .c-red .posts button:focus-visible { outline-color: var(--bar); }
-    .posts svg { display: block; width: 100%; height: auto; }
+    .posts img { display: block; width: 100%; height: auto; }
     .posts span { display: block; padding: 0.7rem 0.8rem 0.8rem; }
     .demo-ready .posts b[hidden] { display: none; }   /* without scripts the numbers simply show */
     .posts b { display: block; font: 800 2.2rem/1 "Bricolage Grotesque", Arial, sans-serif; }
@@ -162,6 +165,11 @@
     .gates li:nth-child(even) { background: var(--accent); }
     .gates li:not(:last-child)::after { content: ""; position: absolute; z-index: 1; right: -1.4rem; bottom: 1.6rem; width: 2.8rem; height: 2.8rem; border-radius: 50%; background: var(--gold) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231c1a18' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center / 60% no-repeat; }
     .gates li:last-child { background: var(--bar); }
+    /* THE ARCH: the one Roman thread. It is on the steps, faintly in the wall, and beside the name at the end */
+    .gates li { isolation: isolate; box-shadow: inset 0 3px 0 rgba(255,255,255,.14), inset 0 -4px 0 rgba(0,0,0,.22); }
+    .gates li::before { content: ""; position: absolute; z-index: -1; right: 2.4rem; bottom: 0; width: 5rem; height: calc(3.6rem + var(--s) * 1.9rem); border: 3px solid var(--cream); border-bottom: 0; border-radius: 5rem 5rem 0 0; box-shadow: inset 0 0 0 0.5rem transparent, 0 0 0 0.45rem rgba(244,234,214,.35); opacity: 0.17; }
+    .sign { display: flex; align-items: flex-end; gap: 0.7rem; margin: 2rem 0 0 !important; font: 400 1rem/1 "Audiowide", "Segoe UI", sans-serif !important; text-transform: uppercase; }
+    .sign::before { content: ""; width: 1.15rem; height: 1.5rem; border: 0.28rem solid var(--gold); border-bottom: 0; border-radius: 1rem 1rem 0 0; }
     .gates b { margin-bottom: 0.4rem; font: 800 clamp(1.4rem, 2.4vw, 2rem)/1.05 "Bricolage Grotesque", Arial, sans-serif; }
 
     /* GAMES */
@@ -169,8 +177,8 @@
     .games li { grid-column: span 2; }
     .games li:nth-child(-n+2) { grid-column: span 3; }
     .games a { display: flex; flex-direction: column; height: 100%; border-radius: 1.5rem; overflow: hidden; background: var(--cream); color: var(--text); text-decoration: none; }
-    .games .art { display: grid; place-items: end center; height: clamp(11rem, 20vw, 16rem); padding-top: 1.25rem; background: var(--t); }
-    .games .art svg { width: 70%; height: 100%; transform-origin: 50% 100%; }
+    .games .art { display: grid; grid-template-rows: minmax(0, 1fr); place-items: end center; height: clamp(11rem, 20vw, 16rem); padding-top: 1.25rem; background: var(--t); }
+    .games .art img { width: 74%; height: 100%; min-height: 0; transform-origin: 50% 100%; }
     .games .txt { display: flex; flex-direction: column; flex: 1; padding: 1.4rem 1.5rem 1.5rem; }
     .games h3 { margin-bottom: 0.5rem; font-size: clamp(1.6rem, 2.6vw, 2.1rem); font-weight: 800; line-height: 1; letter-spacing: -0.03em; }
     .games p { margin: 0 0 1.25rem; }
@@ -193,9 +201,9 @@
 
     /* A small hop when you point at a character */
     @media (prefers-reduced-motion: no-preference) {
-      .cast a:hover svg, .cast a:focus-visible svg, .games a:hover .art svg { animation: hop 0.5s cubic-bezier(.3,.7,.3,1); }
-      .anim.go-in .cast svg { animation: arrive 0.55s cubic-bezier(.2,.9,.3,1.2) both; animation-delay: calc(0.5s + var(--k) * 70ms); }
-      .anim.go-in .cast a:hover svg, .anim.go-in .cast a:focus-visible svg { animation: hop 0.5s cubic-bezier(.3,.7,.3,1); }
+      .cast a:hover img, .cast a:focus-visible img, .games a:hover .art img { animation: hop 0.5s cubic-bezier(.3,.7,.3,1); }
+      /* the entrance sits on the box, the hop on the character: on the same element, leaving with the mouse replays the entrance */
+      .anim.go-in .cast li { animation: arrive 0.55s cubic-bezier(.2,.9,.3,1.2) both; animation-delay: calc(0.5s + var(--k) * 70ms); }
       @keyframes hop { 20% { transform: scale(1.08, 0.88); } 50% { transform: translateY(-14%) scale(0.95, 1.06); } 80% { transform: scale(1.05, 0.93); } }
       @keyframes arrive { from { opacity: 0; transform: translateY(45%); } }
     }
@@ -244,14 +252,15 @@
     .ruin { background: #12070a; }
     .stage { position: relative; background: #12070a; color: var(--cream); overflow: hidden; }
     .wall { background: var(--cream); color: var(--text); padding-block: clamp(3.5rem, 9vw, 7.5rem); }
+    .wall { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='230' fill='none' stroke='%235b3d24' stroke-opacity='.085' stroke-width='3'%3E%3Cpath d='M30 230V108a60 60 0 0 1 120 0V230M44 230V108a46 46 0 0 1 92 0V230M0 24H180'/%3E%3C/svg%3E"); }
+    .wall .mark { margin: clamp(1.5rem, 4vw, 3rem) 0 0; font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.34em; text-transform: uppercase; opacity: 0.55; }
     .wall .when { margin: 0 0 0.75rem; font-weight: 600; opacity: 0.85; }
     .wall h2 { max-width: 13ch; font-size: clamp(2.7rem, 8.4vw, 7.4rem); font-weight: 800; line-height: 0.98; letter-spacing: -0.03em; }
     .wall .two p { margin: 0; max-width: 34ch; font-size: clamp(1.125rem, 1.9vw, 1.6rem); line-height: 1.5; }
     .wall .two { gap: 1.25rem clamp(2rem, 6vw, 5rem); }
-    .gate { display: grid; justify-items: center; align-content: end; min-height: 38rem; padding: 1.25rem 1.25rem 3.5rem; text-align: center; background: linear-gradient(transparent 45%, #0d0507e0 88%); }
-    .gate p { margin: 0 0 1rem; max-width: 34ch; text-shadow: 0 1px 6px #000; }
-    .gate .name { margin-bottom: 0.4rem; max-width: none; font: 600 clamp(2rem, 4.6vw, 3.6rem)/1.05 Cinzel, Georgia, serif; }
-    .gate .btn { background: var(--gold); color: var(--text); }
+    .gate { display: grid; justify-items: center; align-content: end; min-height: 38rem; padding: 1.25rem 1.25rem 3.5rem; text-align: center; background: radial-gradient(ellipse 34rem 20rem at 50% 88%, #0d0507e6, #0d050799 50%, transparent); }
+    .gate p { margin: 0 0 1rem; max-width: 44ch; text-shadow: 0 1px 6px #000; }
+    .gate h3 { margin-bottom: 0.6rem; max-width: 15ch; font-size: clamp(2.1rem, 5.2vw, 4.4rem); font-weight: 800; line-height: 1; letter-spacing: -0.03em; text-shadow: 0 2px 18px #000a; }
     .stage :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
     .stage iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; pointer-events: none; opacity: 0; transition: opacity 0.8s; }
     .stage.ready iframe { opacity: 1; }
@@ -265,22 +274,13 @@
     .pin .stage { position: sticky; top: 0; height: 100vh; height: 100lvh; }
     .pin .wall { position: absolute; z-index: 3; inset: 0; display: grid; align-content: center; padding-block: 1rem calc(1rem + 100lvh - 100svh); }
     .pin .wall.off { opacity: 0; pointer-events: none; }
-    .pin .wall { transition: opacity 0.7s; } .pin .wall.off { transition: none; }   /* a smooth coat over the new bricks */
-    .pin .gate { position: absolute; z-index: 1; inset: 0; min-height: 0; padding-bottom: calc(clamp(1.5rem, 5vh, 3.5rem) + 100lvh - 100svh); }
+    .pin .coating .wall { transition: opacity 0.7s; } .pin .coating .wall.off { transition: none; }   /* a smooth coat over the new bricks */
+    .pin .gate { touch-action: pan-y pinch-zoom; cursor: grab; user-select: none; -webkit-user-select: none; position: absolute; z-index: 1; inset: 0; min-height: 0; padding-bottom: calc(clamp(1.5rem, 5vh, 3.5rem) + 100lvh - 100svh); }
     .pin .stones { display: block; position: absolute; z-index: 2; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 
-    /* inside Rome */
-    .leave { position: absolute; z-index: 7; right: 1.25rem; top: 0.75rem; min-height: 3rem; padding: 0 0.25rem; border: 0; background: none; color: var(--cream); font: inherit; font-weight: 600; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 0.35em; text-shadow: 0 1px 5px #000; cursor: pointer; opacity: 0; visibility: hidden; }
-    .stage.open { position: fixed !important; z-index: 40; inset: 0; height: 100vh !important; height: 100dvh !important; }
-    .stage.open iframe { pointer-events: auto; }
-    .stage.open .leave { opacity: 1; visibility: visible; transition: opacity 0.6s; }
-    .stage.open :is(.wall, .gate, .stones) { visibility: hidden !important; }
-    .in-rome { overflow: hidden; background: #12070a; }
-    .in-rome .tabs { visibility: hidden; }
-    @media (max-width: 47.5rem) and (orientation: portrait), (max-height: 520px) { .leave { right: auto; left: 0.75rem; top: 0; font-size: 1rem; } }
     @media (max-width: 48rem) { .pin .ruin { height: 310vh; height: 310lvh; } }
-    @media (max-height: 520px) { .gate p:not(.name) { display: none; } .pin .gate { padding-bottom: calc(0.75rem + 100lvh - 100svh); } }
-    @media (max-width: 48rem) and (orientation: portrait) { .pin .gate { padding-bottom: calc(10.5rem + 100lvh - 100svh); } .pin .gate p:not(.name) { max-width: 28ch; line-height: 1.4; } }
+    @media (max-height: 520px) { .gate h3 { font-size: 1.6rem; } .pin .gate { padding-bottom: calc(0.75rem + 100lvh - 100svh); } }
+    @media (max-width: 48rem) and (orientation: portrait) { .pin .gate { align-content: space-between; padding: 1.75rem 1.25rem calc(1rem + 100lvh - 100svh); background: linear-gradient(#0d0507cc, transparent 22%, transparent 84%, #0d0507d9); } .gate h3 { max-width: 14ch; } .gate p { margin: 0; font-size: 1rem; } }
 
     /* LOADING SCREEN */
     .boot { display: none; }
@@ -379,39 +379,6 @@
     </nav>
   </header>
 
-  <!-- CHARACTERS from the games, drawn once here and used in several places -->
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
-    <symbol id="monday" viewBox="0 0 240 226">
-      <path d="M44 128Q12 122 10 160M196 128Q228 122 230 160M88 206V226M152 206V226" fill="none" stroke="#c99b5c" stroke-width="10" stroke-linecap="round"/>
-      <rect x="42" y="26" width="156" height="184" rx="10" fill="#f4ead6"/><path d="M42 74V36a10 10 0 0 1 10-10H188a10 10 0 0 1 10 10V74Z" fill="#c22d27"/>
-      <path d="M78 12V38M162 12V38" stroke="#c99b5c" stroke-width="9" stroke-linecap="round"/><path d="M80 64V42l10 12 10-12V64M142 64V42L158 64V42M121 42a9 11 0 1 0 .1 0Z" fill="none" stroke="#f4ead6" stroke-width="6" stroke-linejoin="round" stroke-linecap="round"/>
-      <g stroke="#1c1a18" stroke-width="7" stroke-linecap="round" fill="none"><circle cx="92" cy="124" r="8" fill="#1c1a18" stroke="none"/><circle cx="148" cy="124" r="8" fill="#1c1a18" stroke="none"/><path d="M74 102L106 112M166 102L134 112M96 164Q120 150 144 164"/></g>
-    </symbol>
-    <symbol id="monday-out" viewBox="0 0 260 176">
-      <path d="M52 60Q46 20 84 14M52 176V150M208 78h22M208 130h22" fill="none" stroke="#c99b5c" stroke-width="10" stroke-linecap="round"/>
-      <g transform="translate(228 -16) rotate(90)"><rect x="34" y="20" width="156" height="184" rx="10" fill="#f4ead6"/><path d="M34 68V30a10 10 0 0 1 10-10H180a10 10 0 0 1 10 10V68Z" fill="#c22d27"/><path d="M74 106l20 20M94 106l-20 20M130 106l20 20M150 106l-20 20M92 158h40" stroke="#1c1a18" stroke-width="7" stroke-linecap="round"/></g>
-    </symbol>
-    <symbol id="knight" viewBox="0 0 130 150">
-      <path d="M96 84L122 20" stroke="#f4ead6" stroke-width="9" stroke-linecap="round"/><path d="M84 78L108 90" stroke="#d8b26a" stroke-width="9" stroke-linecap="round"/>
-      <rect x="34" y="122" width="17" height="28" rx="4" fill="#c99b5c"/><rect x="64" y="122" width="17" height="28" rx="4" fill="#c99b5c"/>
-      <ellipse cx="44" cy="34" rx="25" ry="14" fill="#e2564c" transform="rotate(-24 44 34)"/><rect x="24" y="40" width="68" height="90" rx="22" fill="#f4ead6"/>
-      <path d="M42 60H98V82H42Z" fill="#1c1a18"/><rect x="54" y="63" width="10" height="15" fill="#f4ead6"/><rect x="76" y="63" width="10" height="15" fill="#f4ead6"/>
-    </symbol>
-    <symbol id="mail" viewBox="0 0 190 150">
-      <path d="M62 126V150M128 126V150M18 78Q2 84 6 104M172 78Q190 70 184 48" fill="none" stroke="#c99b5c" stroke-width="9" stroke-linecap="round"/>
-      <rect x="16" y="22" width="158" height="108" rx="12" fill="#f4ead6"/><path d="M20 30L95 80 170 30" fill="none" stroke="#c22d27" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-      <g stroke="#1c1a18" stroke-width="6" stroke-linecap="round" fill="none"><path d="M58 88H80M110 88H132"/><path d="M108 72l26-8"/><path d="M78 112Q100 120 118 106"/></g><circle cx="72" cy="93" r="5" fill="#1c1a18"/><circle cx="124" cy="93" r="5" fill="#1c1a18"/>
-    </symbol>
-    <symbol id="phone" viewBox="0 0 170 176">
-      <path d="M54 152V176M100 152V176" stroke="#c99b5c" stroke-width="9" stroke-linecap="round"/><rect x="28" y="14" width="98" height="144" rx="18" fill="#d8b26a"/><rect x="38" y="30" width="78" height="108" rx="6" fill="#3b2716"/>
-      <circle cx="62" cy="76" r="13" fill="#fff"/><circle cx="94" cy="76" r="13" fill="#fff"/><circle cx="65" cy="72" r="6" fill="#1c1a18"/><circle cx="97" cy="72" r="6" fill="#1c1a18"/><ellipse cx="78" cy="112" rx="10" ry="12" fill="#e2564c"/>
-      <path d="M112 4h44a10 10 0 0 1 10 10v24a10 10 0 0 1-10 10h-26l-14 12 2-14a10 10 0 0 1-8-10V14a10 10 0 0 1 10-10Z" fill="#c22d27"/><path d="M137 13v16M137 38v1" stroke="#f4ead6" stroke-width="7" stroke-linecap="round"/>
-    </symbol>
-    <symbol id="loaf" viewBox="14 24 132 88">
-      <path d="M58 88V112M102 88V112" stroke="#c99b5c" stroke-width="7" stroke-linecap="round"/><path d="M26 92C14 60 40 62 44 44S84 22 98 42s44 14 36 50Q134 98 126 98H34Q26 98 26 92Z" fill="#b8773a"/>
-      <circle cx="66" cy="62" r="13" fill="#fff"/><circle cx="98" cy="58" r="16" fill="#fff"/><circle cx="70" cy="66" r="6" fill="#1c1a18"/><circle cx="92" cy="54" r="7" fill="#1c1a18"/><path d="M70 84Q82 90 94 83" fill="none" stroke="#1c1a18" stroke-width="4" stroke-linecap="round"/>
-    </symbol>
-  </svg>
 
   <main>
     <div class="c-dark">
@@ -423,11 +390,11 @@
           <p class="invite" id="invite">Or pick a character and play their game.</p>
         </div>
         <ul class="cast" aria-labelledby="invite">
-          <li style="--k:0"><a href="games/launch-day/" aria-label="Play Launch Day"><svg aria-hidden="true" preserveAspectRatio="xMidYMax meet"><use href="#phone"/></svg></a></li>
-          <li style="--k:1"><a href="games/boss-fight-monday/" aria-label="Play Boss Fight: Monday"><svg aria-hidden="true"><use href="#monday"/></svg></a></li>
-          <li style="--k:2"><a href="games/per-my-last-email/" aria-label="Play Per My Last Email"><svg aria-hidden="true"><use href="#mail"/></svg></a></li>
-          <li style="--k:3"><a href="games/one-button-dungeon/" aria-label="Play One Button Dungeon"><svg aria-hidden="true"><use href="#knight"/></svg></a></li>
-          <li style="--k:4"><a href="games/post-lab/" aria-label="Play Post Lab"><svg aria-hidden="true"><use href="#loaf"/></svg></a></li>
+          <li style="--k:0"><a href="games/launch-day/" aria-label="Play Launch Day"><img src="art/phone.webp" alt=""></a></li>
+          <li style="--k:1"><a href="games/boss-fight-monday/" aria-label="Play Boss Fight: Monday"><img src="art/monday.webp" alt=""></a></li>
+          <li style="--k:2"><a href="games/per-my-last-email/" aria-label="Play Per My Last Email"><img src="art/mail.webp" alt=""></a></li>
+          <li style="--k:3"><a href="games/one-button-dungeon/" aria-label="Play One Button Dungeon"><img src="art/knight.webp" alt=""></a></li>
+          <li style="--k:4"><a href="games/post-lab/" aria-label="Play Post Lab"><img src="art/loaf.webp" alt=""></a></li>
         </ul>
       </div>
     </div>
@@ -455,8 +422,8 @@
           <div class="duel" id="duel">
             <h3>We tested two posts. Which one got more views?</h3>
             <div class="posts">
-              <button type="button" data-n="169"><svg viewBox="0 0 160 120" aria-hidden="true"><path d="M0 0H160V120H0Z" fill="#d8a62f"/><ellipse cx="72" cy="38" rx="15" ry="22" fill="#f4ead6" transform="rotate(-20 72 38)"/><ellipse cx="96" cy="38" rx="15" ry="22" fill="#f4ead6" transform="rotate(20 96 38)"/><ellipse cx="82" cy="70" rx="38" ry="24" fill="#f2c84b" stroke="#1c1a18" stroke-width="4"/><path d="M70 48V92M86 46V94M102 51V89" stroke="#1c1a18" stroke-width="8"/><circle cx="54" cy="66" r="4" fill="#1c1a18"/><path d="M46 54L36 42" stroke="#1c1a18" stroke-width="3" stroke-linecap="round"/></svg><span>Honeybee facts <b hidden>169</b></span></button>
-              <button type="button" data-n="147"><svg viewBox="0 0 160 120" aria-hidden="true"><path d="M0 0H160V120H0Z" fill="#7d8a63"/><circle cx="62" cy="50" r="16" fill="#c0602a"/><circle cx="90" cy="46" r="18" fill="#8e1a17"/><circle cx="110" cy="54" r="13" fill="#d8a62f"/><path d="M30 58H130C130 88 108 102 80 102S30 88 30 58Z" fill="#f4ead6"/><path d="M90 30q2-12 12-14" stroke="#3f5a2a" stroke-width="5" fill="none" stroke-linecap="round"/></svg><span>Seasonal recipe ideas <b hidden>147</b></span></button>
+              <button type="button" data-n="169"><img src="art/post-bee.webp" alt="" width="560" height="420" loading="lazy"><span>Honeybee facts <b hidden>169</b></span></button>
+              <button type="button" data-n="147"><img src="art/post-recipe.webp" alt="" width="560" height="420" loading="lazy"><span>Seasonal recipe ideas <b hidden>147</b></span></button>
             </div>
             <p class="verdict" id="verdict" aria-live="polite">Go with your gut. We got it wrong too.</p>
             <p class="note">The numbers are real. The gap is small, so it's a clue, not proof. The drawings are not the original posts.</p>
@@ -483,7 +450,7 @@
       </div>
     </section>
 
-    <!-- AI ASSISTANT: a stone wall. Loose blocks fall out and show Reviving Rome (rome/index.html) behind it, then the wall is rebuilt with the story on it. -->
+    <!-- AI ASSISTANT: a stone wall. Loose blocks fall out and show the brain of the assistant (rome/index.html) behind it, then the wall is rebuilt with the story on it. -->
     <section id="projects" class="ruin">
       <div class="stage" id="stage">
         <div class="still" id="still"></div>
@@ -494,18 +461,17 @@
           </div>
         </div>
         <div class="gate" id="gate">
-          <p class="name">Reviving Rome</p>
-          <p>My assistant as a star map you can play with. Every job in it is made up.</p>
-          <a class="btn" id="enter" href="rome/index.html">Enter Rome</a>
+          <h3>The brain behind this operation.</h3>
+          <p>My AI assistant, drawn as a star map.</p>
         </div>
         <div class="wall" id="wallB">
-          <div class="wrap two">
+          <div class="wrap"><div class="two">
             <p>I started researching AI workflows and automation in late 2024. Long AI chats kept losing context, and explaining everything again wasted time and tokens, so I later designed a multi-agent system in Claude Cowork/Code to fix that.</p>
             <p>Written memory files hold the facts and decisions. Each type of task, such as email drafting or record tracking, has its own workspace and instructions, and requests are routed to the right one.</p>
           </div>
+          <p class="mark">Reviving Rome</p></div>
         </div>
         <canvas class="stones" id="stones" aria-hidden="true"></canvas>
-        <button class="leave" id="leave" type="button">Leave Rome</button>
       </div>
     </section>
 
@@ -514,11 +480,11 @@
       <div class="wrap">
         <h2>Five tiny games. About a minute each.</h2>
         <ul class="games">
-          <li><a href="games/boss-fight-monday/" style="--t:#8e1a17"><div class="art"><svg aria-hidden="true"><use href="#monday"/></svg></div><div class="txt"><h3>Boss Fight: Monday</h3><p>Fight a giant calendar page with email, coffee and good timing.</p><span class="btn">Play</span></div></a></li>
-          <li><a href="games/per-my-last-email/" style="--t:#3b2716"><div class="art"><svg aria-hidden="true"><use href="#mail"/></svg></div><div class="txt"><h3>Per My Last Email</h3><p>Answer three absurd work emails by tapping phrases. Be as sassy as you can without crossing the line.</p><span class="btn">Play</span></div></a></li>
-          <li><a href="games/one-button-dungeon/" style="--t:#2a1b0f"><div class="art"><svg aria-hidden="true"><use href="#knight"/></svg></div><div class="txt"><h3>One Button Dungeon</h3><p>Seven tiny rooms and one button that does something different in each.</p><span class="btn">Play</span></div></a></li>
-          <li><a href="games/launch-day/" style="--t:#5b3d24"><div class="art"><svg aria-hidden="true"><use href="#phone"/></svg></div><div class="txt"><h3>Launch Day</h3><p>Run a game's social accounts on launch day. Reply, escalate or dismiss before it all gets louder.</p><span class="btn">Play</span></div></a></li>
-          <li><a href="games/post-lab/" style="--t:#cfc1a5"><div class="art"><svg aria-hidden="true"><use href="#loaf"/></svg></div><div class="txt"><h3>Post Lab</h3><p>Guess which post won an A/B test, learn why, then build one that beats it.</p><span class="btn">Play</span></div></a></li>
+          <li><a href="games/boss-fight-monday/" style="--t:#8e1a17"><div class="art"><img src="art/monday.webp" alt="" loading="lazy"></div><div class="txt"><h3>Boss Fight: Monday</h3><p>Fight a giant calendar page with email, coffee and good timing.</p><span class="btn">Play</span></div></a></li>
+          <li><a href="games/per-my-last-email/" style="--t:#3b2716"><div class="art"><img src="art/mail.webp" alt="" loading="lazy"></div><div class="txt"><h3>Per My Last Email</h3><p>Answer three absurd work emails by tapping phrases. Be as sassy as you can without crossing the line.</p><span class="btn">Play</span></div></a></li>
+          <li><a href="games/one-button-dungeon/" style="--t:#2a1b0f"><div class="art"><img src="art/knight.webp" alt="" loading="lazy"></div><div class="txt"><h3>One Button Dungeon</h3><p>Seven tiny rooms and one button that does something different in each.</p><span class="btn">Play</span></div></a></li>
+          <li><a href="games/launch-day/" style="--t:#5b3d24"><div class="art"><img src="art/phone.webp" alt="" loading="lazy"></div><div class="txt"><h3>Launch Day</h3><p>Run a game's social accounts on launch day. Reply, escalate or dismiss before it all gets louder.</p><span class="btn">Play</span></div></a></li>
+          <li><a href="games/post-lab/" style="--t:#cfc1a5"><div class="art"><img src="art/loaf.webp" alt="" loading="lazy"></div><div class="txt"><h3>Post Lab</h3><p>Guess which post won an A/B test, learn why, then build one that beats it.</p><span class="btn">Play</span></div></a></li>
         </ul>
       </div>
     </section>
@@ -554,8 +520,9 @@
           <a class="btn" href="https://www.linkedin.com/in/roy-huang204/">Message me on LinkedIn</a>
           <a class="btn quiet" href="https://github.com/Roy-Huang-CA">GitHub</a>
         </div>
+        <p class="sign">Roy Huang</p>
         </div>
-        <svg class="floor" viewBox="0 0 260 176" aria-hidden="true"><use href="#monday-out"/></svg>
+        <img class="floor" src="art/monday-out.webp" alt="" width="789" height="520" loading="lazy">
       </div>
     </section>
   </main>
@@ -575,6 +542,7 @@
       box.replaceChildren(el, real);
       const places = Number.isInteger(end) ? 0 : 1;
       const start = performance.now();
+      const show = (a, b) => { wallA.classList.toggle("off", !a); wallB.classList.toggle("off", !b); if (whole) stones.style.visibility = "hidden"; };
       const step = now => {
         const p = Math.min(1, (now - start) / 1100);
         el.textContent = "+" + (end * (1 - Math.pow(1 - p, 3))).toFixed(places) + "%";
@@ -633,15 +601,15 @@
     /* EFFECT 4: the wall. Towards Rome it crumbles, away from Rome it is bricked up, whichever way you scroll.
        Everything shares one canvas, so phones move one picture instead of dozens of page parts. */
     {
-      const zone = $("projects"), stage = $("stage"), wallA = $("wallA"), wallB = $("wallB"), gate = $("gate"), enter = $("enter"), stones = $("stones"), still = $("still"), pen = stones.getContext("2d");
+      const zone = $("projects"), stage = $("stage"), wallA = $("wallA"), wallB = $("wallB"), gate = $("gate"), stones = $("stones"), still = $("still"), pen = stones.getContext("2d");
       const less = matchMedia("(prefers-reduced-motion: reduce)"), small = matchMedia("(max-width: 48rem), (pointer: coarse)");
       const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), part = (p, a, b) => clamp((p - a) / (b - a));
-      let pinned = false, W = 0, H = 0, D = 1, dust = [], frame = null, ready = false, awake = null, open = false, busy = false, resting = [], near = false;
+      let pinned = false, W = 0, H = 0, D = 1, dust = [], frame = null, ready = false, awake = null, near = false;
 
       /* ----- the wall. Towards Rome it always crumbles, away from Rome it is always bricked up, from above and from below ----- */
       const sheet = () => document.createElement("canvas"), layer = sheet(), depth = sheet(), laid = sheet(), LC = layer.getContext("2d"), SC = depth.getContext("2d"), BC = laid.getContext("2d");
       const CREAM = "#f4ead6", CUT = "#8f6a3c";
-      let shards = [], bricks = [], groups = [], cracks = [], text = [[], []], skins = [null, null], faces = [null, null], smoke = null;
+      let shards = [], bricks = [], groups = [], cracks = [], text = [[], []], skins = [null, null], faces = [null, null], smoke = null, arches = null;
       /* side 0 is the title above Rome, side 1 the story below it. wall: whose plaster is standing now */
       let side = 0, wall = 0, whole = true, towards = true, mark = 0, eased = 0, lay = 0, cam = 0, shake = 0, coat = 0;
       const letters = of => {   /* where every letter sits, so the pieces can carry it */
@@ -674,7 +642,10 @@
         let seed = 90210; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
         const narrow = W < 700, size = Math.min(1.25, Math.max(0.8, Math.hypot(W, H) / (narrow ? 890 : 1500)));
         text = [letters(wallA), letters(wallB)];
-        /* nothing may stay standing in front of the title, the words or the button of Rome */
+        /* the same faint arches as on the page, so nothing jumps when the drawing takes over */
+        const tile = sheet(), tg = tile.getContext("2d"); tile.width = Math.round(180 * D); tile.height = Math.round(230 * D); tg.scale(tile.width / 180, tile.height / 230); tg.strokeStyle = "rgba(91,61,36,.085)"; tg.lineWidth = 3; tg.stroke(new Path2D("M30 230V108a60 60 0 0 1 120 0V230M44 230V108a46 46 0 0 1 92 0V230M0 24H180"));
+        arches = LC.createPattern(tile, "repeat"); arches.setTransform(new DOMMatrix().scale(180 / tile.width, 230 / tile.height));
+        /* nothing may stay standing in front of the words */
         const frameOf = stage.getBoundingClientRect(), clear = [...gate.children].map(c => { const r = c.getBoundingClientRect(); return { x: r.left - frameOf.left - 14, y: r.top - frameOf.top - 14, w: r.width + 28, h: r.height + 34 }; }).filter(r => r.h > 40);
 
         /* 1. a few big cracks run out from one weak spot, and fork */
@@ -739,13 +710,13 @@
         if (!smoke) { smoke = sheet(); smoke.width = smoke.height = 64; const g = smoke.getContext("2d"), f = g.createRadialGradient(32, 32, 0, 32, 32, 32); f.addColorStop(0, "rgba(226,204,165,.55)"); f.addColorStop(0.5, "rgba(205,178,134,.22)"); f.addColorStop(1, "rgba(190,160,115,0)"); g.fillStyle = f; g.fillRect(0, 0, 64, 64); }
         dust = [];
       };
-      const plaster = (g, s, list) => { g.save(); g.fillStyle = g.strokeStyle = CREAM; g.lineWidth = 1.7; g.fill(s.shape); g.stroke(s.shape); g.clip(s.shape); write(g, list, s.x0, s.y0, s.x1 + 3, s.y1 + 3); g.restore(); };
+      const plaster = (g, s, list) => { g.save(); g.fillStyle = g.strokeStyle = CREAM; g.lineWidth = 1.7; g.fill(s.shape); g.stroke(s.shape); g.clip(s.shape); g.fillStyle = arches; g.fillRect(s.x0, s.y0, s.w, s.h); write(g, list, s.x0, s.y0, s.x1 + 3, s.y1 + 3); g.restore(); };
       /* what stands still is kept as one finished picture, so only moving pieces cost anything */
       const chip = s => { for (const g of [LC, SC]) { g.globalCompositeOperation = "destination-out"; g.fillStyle = g.strokeStyle = "#000"; g.lineWidth = 1.5; g.fill(s.shape); g.stroke(s.shape); g.globalCompositeOperation = "source-over"; } };
       const pens = () => { LC.setTransform(D, 0, 0, D, 0, 0); SC.setTransform(D / 2, 0, 0, D / 2, 0, 0); BC.setTransform(D, 0, 0, D, 0, 0); };
       const wipe = () => { BC.clearRect(0, 0, W, H); for (const b of bricks) { b.t = 0; b.done = b.drop = false; } lay = 0; };
       const mend = which => {   /* a whole, freshly plastered wall */
-        pens(); wall = which; whole = true; LC.fillStyle = CREAM; LC.fillRect(0, 0, W, H); write(LC, text[which], 0, 0, W, H); SC.fillStyle = CUT; SC.fillRect(0, 0, W, H);
+        pens(); wall = which; whole = true; LC.fillStyle = CREAM; LC.fillRect(0, 0, W, H); LC.fillStyle = arches; LC.fillRect(0, 0, W, H); write(LC, text[which], 0, 0, W, H); SC.fillStyle = CUT; SC.fillRect(0, 0, W, H);
         for (const s of shards) s.state = 0; for (const g of groups) g.live = false; wipe(); dust = []; eased = 0; mark = 0; towards = true; coat = 0;
       };
       const clearOut = which => { mend(which); whole = false; for (const s of shards) if (s.falls) { chip(s); s.state = 2; } eased = mark = 1; };
@@ -860,23 +831,25 @@
         pen.globalAlpha = 1;
       };
 
-      const topOf = el => el.getBoundingClientRect().top + scrollY, span = () => zone.offsetHeight - stage.offsetHeight, spot = () => Math.round(pinned ? topOf(zone) + span() * 0.5 : topOf(gate));
-      let looping = false, clock = 0, last = -1, away = -1, sent = -1;
+      const topOf = el => el.getBoundingClientRect().top + scrollY, span = () => zone.offsetHeight - stage.offsetHeight;
+      let looping = false, clock = 0, last = -1, away = -1, sent = -1, seen = 0;
+      const show = (a, b) => { wallA.classList.toggle("off", !a); wallB.classList.toggle("off", !b); if (whole) stones.style.visibility = "hidden"; };
       const step = now => {
         const dt = clamp((now - clock) / 1000, 0, 0.6), p = clamp((scrollY - topOf(zone)) / span()); clock = now;
         if (!pinned) { looping = false; return; }
-        if (!near) { if (p !== away) place(p); away = last = p; looping = false; if (!open) wakeFrame(false); return; }
+        if (!near) { if (p !== away) { place(p); show(whole && side === 0, whole && side === 1); } away = last = seen = p; looping = false; wakeFrame(false); return; }
         away = -1;
+        if (whole && Math.abs(p - seen) > 0.6 && openness(p) === 0) place(p); seen = p;   /* jumped across from the menu: just show the wall that belongs here */
         /* slow phone: take several small steps, so falling and building still take the same time */
         let m; const bits = Math.max(1, Math.ceil(dt / 0.034)); for (let i = 0; i < bits; i++) m = move(p, dt / bits);
         const hide = m.solid && whole;
-        if (!open) {
-          wallA.classList.toggle("off", !(m.solid && side === 0)); wallB.classList.toggle("off", !(m.solid && side === 1));
+        {
+          stage.classList.toggle("coating", coat > 0); show(m.solid && side === 0, m.solid && side === 1);
           stones.style.visibility = hide ? "hidden" : "visible";
           if (!hide && (m.moving || p !== last)) paint(p);
-          if (cam !== sent) { sent = cam; tell({ dive: cam }); still.style.transform = `scale(${(1 + cam * 0.7).toFixed(4)})`; }   /* fly in */
-          const door = part(cam, 0.55, 0.95); gate.style.opacity = door.toFixed(2); gate.style.pointerEvents = door > 0.5 ? "" : "none";
-          wakeFrame(m.open > 0);
+          if (cam !== sent) { sent = cam; tell({ dive: cam }); still.style.transform = `translateY(${(cam * 4.5).toFixed(2)}%) scale(${(1 + cam * 0.8).toFixed(4)})`; }   /* fly in */
+          const door = part(cam, 0.55, 0.95); gate.style.opacity = door.toFixed(2); gate.style.pointerEvents = door > 0.8 ? "" : "none";
+          wakeFrame(m.open > 0); if (cam > 0.6) hang();   /* phones fetch the live one only now */
         }
         looping = m.moving || p !== last; last = p;
         if (looping) requestAnimationFrame(step);
@@ -889,79 +862,34 @@
         const room = w => { const c = getComputedStyle(w); return stage.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom); };
         if (on && (!pen || [wallA, wallB].some(w => w.firstElementChild.offsetHeight > room(w)))) { on = false; root.classList.remove("pin"); }
         pinned = on;
-        if (on) { try { build(); const p = clamp((scrollY - topOf(zone)) / span()); place(p); last = sent = -1; wake(); return; } catch (err) { console.error(err); pinned = false; root.classList.remove("pin"); } }
+        if (on) { try { build(); const p = clamp((scrollY - topOf(zone)) / span()); place(p); seen = p; last = sent = -1; wake(); return; } catch (err) { console.error(err); pinned = false; root.classList.remove("pin"); } }
         wallA.classList.remove("off"); wallB.classList.remove("off"); gate.removeAttribute("style"); still.removeAttribute("style"); shards = []; bricks = []; dust = []; skins = faces = [null, null]; for (const c of [stones, layer, depth, laid]) c.width = c.height = 1;
+        if (near) hang(); wakeFrame(near); tell({ dive: 1 });   /* stacked version: just show it */
       };
       const start = () => setPin(moving && !less.matches);
-      document.fonts.load('600 40px Cinzel').catch(() => {}); document.fonts.ready.then(start);
-      less.addEventListener("change", () => { if (!open) start(); });
+      document.fonts.ready.then(start);
+      less.addEventListener("change", start);
       /* a phone's toolbar changes the height a little while scrolling: that is no reason to cut new stones */
       let later;
-      addEventListener("resize", () => { clearTimeout(later); later = setTimeout(() => { if (!open && (stage.clientWidth !== W || Math.abs(stage.clientHeight - H) > 130)) start(); }, 200); });
-      addEventListener("scroll", () => { if (frame && ready && awake && !open) tell({ turn: (scrollY - lastY) * 0.0008 }); lastY = scrollY; wake(); }, { passive: true });
+      addEventListener("resize", () => { clearTimeout(later); later = setTimeout(() => { if ((stage.clientWidth !== W || Math.abs(stage.clientHeight - H) > 130)) start(); }, 200); });
+      addEventListener("scroll", () => { if (frame && ready && awake) tell({ turn: (scrollY - lastY) * 0.0008 }); lastY = scrollY; wake(); }, { passive: true });
       let lastY = scrollY;
-      new IntersectionObserver(([e]) => { near = e.isIntersecting; if (!near && busy && !open) cancel(); if (near && !small.matches && !frame) hang(); if (!pinned && ready && !open) wakeFrame(near); wake(); }, { rootMargin: "30%" }).observe(zone);
+      new IntersectionObserver(([e]) => { near = e.isIntersecting; if (near && (!small.matches || !pinned)) hang(); if (!pinned) wakeFrame(near); wake(); }, { rootMargin: "30%" }).observe(zone);
 
-      /* ----- Rome itself. Computers show it live behind the wall. Phones show a picture and load it when asked. ----- */
+      /* ----- the brain. Computers show it live behind the wall. Phones show a picture first, and the live one takes over once you are inside. ----- */
       const tell = m => frame && frame.contentWindow && frame.contentWindow.postMessage(m, "*");
       const wakeFrame = on => { if (ready && on !== awake) { awake = on; tell({ awake: on }); } };
-      const hang = () => { ready = false; awake = null; frame = document.createElement("iframe"); frame.title = "Reviving Rome, a playable star map"; frame.tabIndex = -1; frame.setAttribute("aria-hidden", "true"); frame.src = "rome/index.html#view"; stage.prepend(frame); };
-      let onReady = null, ask = 0;
-      const cancel = () => { ask++; busy = false; onReady = null; enter.textContent = "Enter Rome"; };   /* they moved on while it was still opening */
+      const hang = () => { if (frame) return; frame = document.createElement("iframe"); frame.title = "Animated map of the assistant"; frame.tabIndex = -1; frame.setAttribute("aria-hidden", "true"); frame.src = "rome/index.html#view"; stage.prepend(frame); };
       addEventListener("message", e => {
-        if (!frame || e.source !== frame.contentWindow || !e.data) return;
-        if (e.data.rome === "ready") { ready = true; sent = -1; stage.classList.add("ready"); wakeFrame(!pinned && near); last = -1; wake(); if (onReady) { const go = onReady; onReady = null; go(); } }
-        if (e.data.rome === "leave") leave();
+        if (!frame || e.source !== frame.contentWindow || !e.data || e.data.rome !== "ready") return;
+        ready = true; awake = null; sent = -1; last = -1; wakeFrame(!pinned && near); if (!pinned) tell({ dive: 1 }); wake();
+        setTimeout(() => stage.classList.add("ready"), small.matches ? 350 : 0);
       });
-      const settle = done => {
-        const y = spot(), t0 = performance.now();
-        scrollTo({ top: y, behavior: moving ? "smooth" : "instant" });
-        const look = () => { if (Math.abs(scrollY - y) > 1 && performance.now() - t0 < 1200) return setTimeout(look, 40); scrollTo({ top: y, behavior: "instant" }); done(); };
-        look();
-      };
-      /* everything except Rome rests while it is open */
-      const hush = () => {
-        const rest = el => { if (!el.inert && el.tagName !== "SCRIPT") { el.inert = true; resting.push(el); } };
-        for (let el = stage; el !== document.body; el = el.parentElement) for (const s of el.parentElement.children) if (s !== el) rest(s);
-        [wallA, wallB, gate].forEach(rest);
-      };
-      const begin = push => {
-        if (busy || open) return;
-        busy = true; const mine = ++ask;
-        const go = () => settle(() => {
-          if (mine !== ask) return;
-          enter.textContent = "Enter Rome"; busy = false; open = true; awake = true;
-          stage.classList.add("open"); root.classList.add("in-rome"); hush();
-          frame.removeAttribute("aria-hidden"); frame.tabIndex = 0;
-          tell({ awake: true, mode: "play" }); frame.focus({ preventScroll: true });
-          try { history.scrollRestoration = "manual"; if (push) history.pushState({ rome: true }, ""); } catch (err) {}
-        });
-        if (ready) return go();
-        enter.textContent = "Opening..."; onReady = go; if (!frame) hang();
-        setTimeout(() => { if (onReady && mine === ask) location.href = enter.href; }, 9000);   /* never leave anyone waiting: open it as its own page */
-      };
-      enter.addEventListener("click", e => { if (e.ctrlKey || e.metaKey || e.shiftKey) return; e.preventDefault(); begin(true); });
-      const close = () => {
-        if (!open) return;
-        open = false; tell({ mode: "look" });
-        stage.classList.remove("open"); root.classList.remove("in-rome");
-        resting.forEach(el => { el.inert = false; }); resting = [];
-        if (small.matches) { frame.remove(); frame = null; ready = false; stage.classList.remove("ready"); }   /* gives the phone its memory back */
-        else { frame.setAttribute("aria-hidden", "true"); frame.tabIndex = -1; frame.blur(); awake = null; }
-        scrollTo({ top: spot(), behavior: "instant" }); last = -1; wake();
-        setTimeout(() => { if (!open) { enter.focus({ preventScroll: true }); try { history.scrollRestoration = "auto"; } catch (err) {} } }, 450);
-      };
-      /* Back leaves Rome, Forward returns to it */
-      const inHistory = () => !!(history.state && history.state.rome), leave = () => { if (!open) return; if (!inHistory()) return close(); history.back(); setTimeout(close, 400); };
-      $("leave").addEventListener("click", leave);
-      try { if (inHistory()) history.replaceState(null, ""); } catch (err) {}
-      addEventListener("popstate", () => {
-        if (inHistory()) return begin(false);
-        if (busy) cancel();
-        close();
-      });
-      addEventListener("keydown", e => { if (e.key === "Escape") leave(); });
-      enter.addEventListener("focus", () => { if (pinned && !open && !busy && +gate.style.opacity < 0.5) scrollTo({ top: spot(), behavior: "instant" }); });
+      /* drag sideways to spin it. Up and down still scrolls the page */
+      let hand = null;
+      gate.addEventListener("pointerdown", e => { if (e.button || !e.isPrimary) return; hand = { id: e.pointerId, x: e.clientX, from: e.clientX, on: false }; });
+      gate.addEventListener("pointermove", e => { if (!hand || e.pointerId !== hand.id) return; if (!hand.on) { if (Math.abs(e.clientX - hand.from) < 6) return; hand.on = true; hand.x = e.clientX; gate.setPointerCapture(e.pointerId); } { tell({ drag: (e.clientX - hand.x) * 0.006 }); hand.x = e.clientX; } });
+      for (const end of ["pointerup", "pointercancel", "lostpointercapture"]) gate.addEventListener(end, () => { hand = null; });
     }
 
     /* LOADING SCREEN: the name starts in the center, then flies into the header */
